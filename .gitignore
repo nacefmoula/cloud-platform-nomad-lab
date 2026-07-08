@@ -1,0 +1,6 @@
+.terraform/
+*.qcow2
+*.img
+*.iso
+*.log
+backups/
