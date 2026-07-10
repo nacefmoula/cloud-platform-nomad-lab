@@ -1,0 +1,15 @@
+---
+- name: Create consul user
+  import_tasks: user.yml
+
+- name: Install Consul
+  import_tasks: install.yml
+
+- name: Configure Consul
+  import_tasks: config.yml
+
+- name: Start Consul service
+  import_tasks: service.yml
+
+- name: Validate installation
+  import_tasks: validation.yml

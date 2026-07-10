@@ -1,0 +1,7 @@
+---
+- name: Install and configure Consul
+  hosts: cluster
+  become: true
+
+  roles:
+    - consul

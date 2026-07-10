@@ -1,0 +1,31 @@
+[Unit]
+Description=HashiCorp Consul
+Documentation=https://developer.hashicorp.com/consul/docs
+Requires=network-online.target
+After=network-online.target
+
+[Service]
+
+User={{ consul_user }}
+Group={{ consul_group }}
+
+ExecStart={{ consul_bin_dir }}/consul agent \
+  -config-dir={{ consul_config_dir }}
+
+ExecReload=/bin/kill -HUP $MAINPID
+
+KillSignal=SIGINT
+
+Restart=on-failure
+RestartSec=5
+
+LimitNOFILE=65536
+
+TasksMax=infinity
+
+OOMScoreAdjust=-1000
+
+Type=simple
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+---
+common_packages:
+  - curl
+  - wget
+  - unzip
+  - jq
+  - git
+  - vim
+  - tree
+  - htop
+  - dnsutils
+  - net-tools
+  - ca-certificates
+  - gnupg
+  - software-properties-common
+  - bash-completion

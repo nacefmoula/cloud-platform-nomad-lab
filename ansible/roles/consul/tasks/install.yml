@@ -1,0 +1,35 @@
+---
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - unzip
+      - curl
+    state: present
+    update_cache: true
+
+- name: Download Consul archive
+  ansible.builtin.get_url:
+    url: "{{ consul_download_url }}"
+    dest: "/tmp/{{ consul_zip }}"
+    mode: "0644"
+
+- name: Extract Consul binary
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ consul_zip }}"
+    dest: /tmp
+    remote_src: true
+
+- name: Install Consul binary
+  ansible.builtin.copy:
+    src: /tmp/consul
+    dest: "{{ consul_bin_dir }}/consul"
+    owner: root
+    group: root
+    mode: "0755"
+    remote_src: true
+
+- name: Check Consul version
+  ansible.builtin.command:
+    cmd: "{{ consul_bin_dir }}/consul version"
+  register: consul_version_output
+  changed_when: false

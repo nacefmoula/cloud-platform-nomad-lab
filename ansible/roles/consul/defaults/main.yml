@@ -1,0 +1,72 @@
+---
+# =============================================================================
+# Consul version
+# =============================================================================
+
+consul_version: "1.21.2"
+
+consul_arch: "linux_amd64"
+
+consul_zip: "consul_{{ consul_version }}_{{ consul_arch }}.zip"
+
+consul_download_url: "https://releases.hashicorp.com/consul/{{ consul_version }}/{{ consul_zip }}"
+
+
+# =============================================================================
+# User
+# =============================================================================
+
+consul_user: consul
+consul_group: consul
+
+
+# =============================================================================
+# Directories
+# =============================================================================
+
+consul_config_dir: /etc/consul.d
+
+consul_data_dir: /var/lib/consul
+
+consul_log_dir: /var/log/consul
+
+consul_bin_dir: /usr/local/bin
+
+
+# =============================================================================
+# Cluster
+# =============================================================================
+
+consul_datacenter: dc1
+
+consul_domain: consul
+
+consul_encrypt: ""
+
+consul_bootstrap_expect: 3
+consul_log_level: "INFO"
+
+# =============================================================================
+# Network
+# =============================================================================
+
+consul_bind_interface: ens4
+
+consul_client_addr: "0.0.0.0"
+
+consul_ui: true
+
+
+# =============================================================================
+# Ports
+# =============================================================================
+
+consul_http_port: 8500
+
+consul_dns_port: 8600
+
+consul_serf_lan_port: 8301
+
+consul_serf_wan_port: 8302
+
+consul_server_port: 8300

@@ -1,0 +1,11 @@
+---
+- name: Ensure QEMU Guest Agent is installed
+  ansible.builtin.package:
+    name: qemu-guest-agent
+    state: present
+
+- name: Ensure QEMU Guest Agent is running
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+

@@ -1,0 +1,14 @@
+---
+- name: Create consul group
+  ansible.builtin.group:
+    name: "{{ consul_group }}"
+    system: true
+
+- name: Create consul user
+  ansible.builtin.user:
+    name: "{{ consul_user }}"
+    group: "{{ consul_group }}"
+    shell: /usr/sbin/nologin
+    home: "{{ consul_data_dir }}"
+    create_home: false
+    system: true

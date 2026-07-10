@@ -1,0 +1,7 @@
+---
+- name: Bootstrap all virtual machines
+  hosts: all
+  become: true
+
+  roles:
+    - common
