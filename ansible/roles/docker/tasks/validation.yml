@@ -1,0 +1,37 @@
+---
+# =============================================================================
+# Validate Docker installation
+# =============================================================================
+
+- name: Check Docker version
+  ansible.builtin.command:
+    cmd: docker --version
+  register: docker_version
+  changed_when: false
+
+- name: Check Docker service status
+  ansible.builtin.command:
+    cmd: systemctl is-active docker
+  register: docker_service_status
+  changed_when: false
+
+- name: Check Docker daemon information
+  ansible.builtin.command:
+    cmd: docker info
+  register: docker_info
+  changed_when: false
+
+- name: Run Docker hello-world container
+  ansible.builtin.command:
+    cmd: docker run --rm {{ docker_test_image }}
+  register: docker_test
+  changed_when: false
+
+- name: Display Docker validation
+  ansible.builtin.debug:
+    msg:
+      - "Host: {{ inventory_hostname }}"
+      - "{{ docker_version.stdout }}"
+      - "Service: {{ docker_service_status.stdout }}"
+      - "Docker daemon: OK"
+      - "Hello-world container executed successfully"

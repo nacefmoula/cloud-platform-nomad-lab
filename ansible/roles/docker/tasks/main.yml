@@ -1,0 +1,15 @@
+---
+- import_tasks: install.yml
+  tags:
+    - docker
+    - install
+
+- import_tasks: daemon.yml
+  tags:
+    - docker
+    - daemon
+
+- import_tasks: validation.yml
+  tags:
+    - docker
+    - validation

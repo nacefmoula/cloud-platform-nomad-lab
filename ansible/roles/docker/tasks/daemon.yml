@@ -1,0 +1,31 @@
+---
+# =============================================================================
+# Configure Docker daemon
+# =============================================================================
+
+- name: Create Docker configuration directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy Docker daemon configuration
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Ensure Docker service is enabled
+  ansible.builtin.systemd:
+    name: "{{ docker_service }}"
+    enabled: true
+
+- name: Ensure Docker service is running
+  ansible.builtin.systemd:
+    name: "{{ docker_service }}"
+    state: started

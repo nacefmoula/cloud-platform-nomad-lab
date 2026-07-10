@@ -1,6 +1,12 @@
 ---
 - import_playbook: bootstrap.yml
+
 - import_playbook: consul.yml
-# - import_playbook: vault.yml
-# - import_playbook: nomad.yml
-# - import_playbook: traefik.yml
+
+- import_playbook: docker.yml
+
+- import_playbook: nomad.yml
+
+- import_playbook: vault.yml
+
+- import_playbook: traefik.yml

@@ -1,0 +1,31 @@
+---
+# =============================================================================
+# Install Docker Engine
+# =============================================================================
+
+- name: Update APT cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install Docker packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+
+- name: Ensure Docker service is enabled
+  ansible.builtin.systemd:
+    name: "{{ docker_service }}"
+    enabled: true
+
+- name: Ensure Docker service is started
+  ansible.builtin.systemd:
+    name: "{{ docker_service }}"
+    state: started
+
+- name: Add users to docker group
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"
