@@ -23,6 +23,7 @@ docker_service: docker
 docker_users:
   - ubuntu
 
+  - nomad
 
 # =============================================================================
 # Docker daemon

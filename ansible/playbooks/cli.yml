@@ -1,0 +1,7 @@
+---
+- name: Install HashiCorp CLI tools
+  hosts: management_nodes
+  become: true
+
+  roles:
+    - cli

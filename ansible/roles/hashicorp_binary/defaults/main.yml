@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# Generic HashiCorp binary installation
+# =============================================================================
+hashicorp_expected_version: ""
+
+hashicorp_binary_name: ""
+
+hashicorp_archive: ""
+
+hashicorp_local_archive: ""
+
+hashicorp_install_dir: "/usr/local/bin"

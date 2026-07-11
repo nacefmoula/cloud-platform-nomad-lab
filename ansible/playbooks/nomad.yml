@@ -1,0 +1,7 @@
+---
+- name: Install and configure Nomad
+  hosts: cluster
+  become: true
+
+  roles:
+    - nomad

@@ -1,0 +1,124 @@
+---
+# =============================================================================
+# Verify artifact exists
+# =============================================================================
+
+- name: Check local archive
+  ansible.builtin.stat:
+    path: "{{ hashicorp_local_archive }}"
+  delegate_to: localhost
+  become: false
+  register: hashicorp_archive_stat
+
+- name: Fail if archive is missing
+  ansible.builtin.fail:
+    msg: "Archive not found: {{ hashicorp_local_archive }}"
+  when: not hashicorp_archive_stat.stat.exists
+
+
+# =============================================================================
+# Check installed binary
+# =============================================================================
+
+- name: Check installed binary
+  ansible.builtin.stat:
+    path: "{{ hashicorp_install_dir }}/{{ hashicorp_binary_name }}"
+  register: hashicorp_binary_stat
+
+
+# =============================================================================
+# Get installed version
+# =============================================================================
+
+- name: Get installed version
+  ansible.builtin.command:
+    cmd: "{{ hashicorp_install_dir }}/{{ hashicorp_binary_name }} version"
+  register: hashicorp_installed_version
+  changed_when: false
+  failed_when: false
+  when: hashicorp_binary_stat.stat.exists
+
+
+# =============================================================================
+# Parse installed version
+# =============================================================================
+
+- name: Parse installed version
+  ansible.builtin.set_fact:
+    hashicorp_installed_version_number: >-
+      {{
+        hashicorp_installed_version.stdout
+        | regex_search('[0-9]+\.[0-9]+\.[0-9]+')
+        | default('')
+      }}
+  when: hashicorp_binary_stat.stat.exists
+
+
+# =============================================================================
+# Determine if installation is required
+# =============================================================================
+
+- name: Determine installation status
+  ansible.builtin.set_fact:
+    hashicorp_install_required: >-
+      {{
+        (not hashicorp_binary_stat.stat.exists)
+        or
+        (hashicorp_installed_version_number != hashicorp_expected_version)
+      }}
+
+
+# =============================================================================
+# Copy archive
+# =============================================================================
+
+- name: Copy archive
+  ansible.builtin.copy:
+    src: "{{ hashicorp_local_archive }}"
+    dest: "/tmp/{{ hashicorp_archive }}"
+    mode: "0644"
+  when: hashicorp_install_required
+
+
+# =============================================================================
+# Extract archive
+# =============================================================================
+
+- name: Extract archive
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ hashicorp_archive }}"
+    dest: /tmp
+    remote_src: true
+  when: hashicorp_install_required
+
+
+# =============================================================================
+# Install binary
+# =============================================================================
+
+- name: Install binary
+  ansible.builtin.copy:
+    src: "/tmp/{{ hashicorp_binary_name }}"
+    dest: "{{ hashicorp_install_dir }}/{{ hashicorp_binary_name }}"
+    owner: root
+    group: root
+    mode: "0755"
+    remote_src: true
+  when: hashicorp_install_required
+
+
+# =============================================================================
+# Cleanup
+# =============================================================================
+
+- name: Remove archive
+  ansible.builtin.file:
+    path: "/tmp/{{ hashicorp_archive }}"
+    state: absent
+  when: hashicorp_install_required
+
+- name: Remove extracted binary
+  ansible.builtin.file:
+    path: "/tmp/{{ hashicorp_binary_name }}"
+    state: absent
+  when: hashicorp_install_required

@@ -1,0 +1,6 @@
+---
+- name: Check binary version
+  ansible.builtin.command:
+    cmd: "{{ hashicorp_install_dir }}/{{ hashicorp_binary_name }} version"
+  register: hashicorp_version_output
+  changed_when: false

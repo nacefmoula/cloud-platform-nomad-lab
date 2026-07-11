@@ -1,0 +1,85 @@
+datacenter = "{{ nomad_datacenter }}"
+
+region = "{{ nomad_region }}"
+
+data_dir = "{{ nomad_data_dir }}"
+
+bind_addr = "0.0.0.0"
+
+log_level = "{{ nomad_log_level }}"
+
+
+# =============================================================================
+# Server configuration
+# =============================================================================
+
+server {
+
+  enabled = {% if inventory_hostname in groups['nomad_servers'] %}true{% else %}false{% endif %}
+
+  bootstrap_expect = {% if inventory_hostname in groups['nomad_servers'] %}{{ nomad_bootstrap_expect }}{% else %}0{% endif %}
+
+}
+
+
+# =============================================================================
+# Client configuration
+# =============================================================================
+
+client {
+
+  enabled = {% if inventory_hostname in groups['nomad_clients'] %}true{% else %}false{% endif %}
+
+  state_dir = "{{ nomad_data_dir }}/client"
+
+  alloc_dir = "{{ nomad_alloc_dir }}"
+
+}
+server_join {
+
+  retry_join = [
+{% for host in groups['nomad_servers'] %}
+    "{{ hostvars[host].cluster_ip }}"{% if not loop.last %},{% endif %}
+{% endfor %}
+  ]
+
+}
+# =============================================================================
+# Network advertisement
+# =============================================================================
+
+advertise {
+
+  http = "{{ cluster_ip }}"
+
+  rpc  = "{{ cluster_ip }}"
+
+  serf = "{{ cluster_ip }}"
+
+}
+
+
+# =============================================================================
+# Consul integration
+# =============================================================================
+
+consul {
+
+  address = "{{ nomad_consul_address }}"
+
+}
+
+
+# =============================================================================
+# Docker driver
+# =============================================================================
+
+plugin "docker" {
+
+  config {
+
+    allow_privileged = true
+
+  }
+
+}

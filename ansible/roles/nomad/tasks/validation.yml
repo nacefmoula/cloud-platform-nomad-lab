@@ -1,0 +1,33 @@
+---
+# =============================================================================
+# Check Nomad version
+# =============================================================================
+
+- name: Check Nomad version
+  ansible.builtin.command:
+    cmd: nomad version
+  register: nomad_version
+  changed_when: false
+
+
+# =============================================================================
+# Check Nomad service
+# =============================================================================
+
+- name: Check Nomad service status
+  ansible.builtin.command:
+    cmd: systemctl is-active nomad
+  register: nomad_service
+  changed_when: false
+
+
+# =============================================================================
+# Display validation
+# =============================================================================
+
+- name: Display Nomad validation
+  ansible.builtin.debug:
+    msg:
+      - "Host: {{ inventory_hostname }}"
+      - "{{ nomad_version.stdout_lines[0] }}"
+      - "Service: {{ nomad_service.stdout }}"

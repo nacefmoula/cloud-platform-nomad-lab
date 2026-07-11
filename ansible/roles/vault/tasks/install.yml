@@ -1,0 +1,40 @@
+---
+# =============================================================================
+# Install Vault binary
+# =============================================================================
+
+- name: Install Vault binary
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+    tasks_from: install.yml
+  vars:
+    hashicorp_binary_name: vault
+    hashicorp_archive: "{{ vault_archive }}"
+    hashicorp_local_archive: "{{ vault_local_archive }}"
+    hashicorp_install_dir: "{{ vault_bin_dir }}"
+    hashicorp_expected_version: "{{ vault_version }}"
+
+
+# =============================================================================
+# Validate Vault binary
+# =============================================================================
+
+- name: Validate Vault binary
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+    tasks_from: validation.yml
+  vars:
+    hashicorp_binary_name: vault
+    hashicorp_archive: "{{ vault_archive }}"
+    hashicorp_local_archive: "{{ vault_local_archive }}"
+    hashicorp_install_dir: "{{ vault_bin_dir }}"
+    hashicorp_expected_version: "{{ vault_version }}"
+
+
+# =============================================================================
+# Store version output
+# =============================================================================
+
+- name: Store Vault version output
+  ansible.builtin.set_fact:
+    vault_version_output: "{{ hashicorp_version_output }}"

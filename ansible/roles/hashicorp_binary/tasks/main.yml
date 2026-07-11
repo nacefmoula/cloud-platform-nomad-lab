@@ -1,0 +1,6 @@
+---
+- name: Install HashiCorp binary
+  ansible.builtin.import_tasks: install.yml
+
+- name: Validate HashiCorp binary
+  ansible.builtin.import_tasks: validation.yml

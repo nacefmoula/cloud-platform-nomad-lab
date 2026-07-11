@@ -1,0 +1,25 @@
+---
+- import_tasks: user.yml
+  tags:
+    - nomad
+    - user
+
+- import_tasks: install.yml
+  tags:
+    - nomad
+    - install
+
+- import_tasks: config.yml
+  tags:
+    - nomad
+    - config
+
+- import_tasks: service.yml
+  tags:
+    - nomad
+    - service
+
+- import_tasks: validation.yml
+  tags:
+    - nomad
+    - validation

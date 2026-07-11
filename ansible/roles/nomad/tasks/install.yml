@@ -1,0 +1,36 @@
+---
+# =============================================================================
+# Install Nomad binary
+# =============================================================================
+
+- name: Install Nomad binary
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+    tasks_from: install.yml
+  vars:
+    hashicorp_binary_name: nomad
+    hashicorp_archive: "{{ nomad_archive }}"
+    hashicorp_local_archive: "{{ nomad_local_archive }}"
+    hashicorp_install_dir: "{{ nomad_bin_dir }}"
+    hashicorp_expected_version: "{{ nomad_version }}"
+
+
+# =============================================================================
+# Validate Nomad installation
+# =============================================================================
+
+- name: Validate Nomad binary
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+    tasks_from: validation.yml
+  vars:
+    hashicorp_binary_name: nomad
+    hashicorp_archive: "{{ nomad_archive }}"
+    hashicorp_local_archive: "{{ nomad_local_archive }}"
+    hashicorp_install_dir: "{{ nomad_bin_dir }}"
+    hashicorp_expected_version: "{{ nomad_version }}"
+
+- name: Store Nomad version output
+  ansible.builtin.set_fact:
+    nomad_version_output: "{{ hashicorp_version_output }}"
+

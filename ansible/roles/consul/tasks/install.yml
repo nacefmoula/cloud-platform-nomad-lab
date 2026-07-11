@@ -1,35 +1,35 @@
 ---
-- name: Install required packages
-  ansible.builtin.apt:
-    name:
-      - unzip
-      - curl
-    state: present
-    update_cache: true
-
-- name: Download Consul archive
-  ansible.builtin.get_url:
-    url: "{{ consul_download_url }}"
-    dest: "/tmp/{{ consul_zip }}"
-    mode: "0644"
-
-- name: Extract Consul binary
-  ansible.builtin.unarchive:
-    src: "/tmp/{{ consul_zip }}"
-    dest: /tmp
-    remote_src: true
+# =============================================================================
+# Install Consul binary
+# =============================================================================
 
 - name: Install Consul binary
-  ansible.builtin.copy:
-    src: /tmp/consul
-    dest: "{{ consul_bin_dir }}/consul"
-    owner: root
-    group: root
-    mode: "0755"
-    remote_src: true
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+    tasks_from: install.yml
+  vars:
+    hashicorp_binary_name: consul
+    hashicorp_archive: "{{ consul_zip }}"
+    hashicorp_local_archive: "{{ consul_local_archive }}"
+    hashicorp_install_dir: "{{ consul_bin_dir }}"
+    hashicorp_expected_version: "{{ consul_version }}"
 
-- name: Check Consul version
-  ansible.builtin.command:
-    cmd: "{{ consul_bin_dir }}/consul version"
-  register: consul_version_output
-  changed_when: false
+
+# =============================================================================
+# Validate Consul installation
+# =============================================================================
+
+- name: Validate Consul binary
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+    tasks_from: validation.yml
+  vars:
+    hashicorp_binary_name: consul
+    hashicorp_archive: "{{ consul_zip }}"
+    hashicorp_local_archive: "{{ consul_local_archive }}"
+    hashicorp_install_dir: "{{ consul_bin_dir }}"
+    hashicorp_expected_version: "{{ consul_version }}"
+
+- name: Store Consul version output
+  ansible.builtin.set_fact:
+    consul_version_output: "{{ hashicorp_version_output }}"
