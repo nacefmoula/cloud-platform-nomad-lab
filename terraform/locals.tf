@@ -144,18 +144,22 @@ locals {
     # ======================================================
     # Edge Server
     # ======================================================
-
     edge = {
-      hostname         = "edge"
-      vcpu             = 2
-      memory_mb        = 2048
-      disk_gb          = 30
-      network_template = "network-edge.tpl"
+      hostname  = "edge"
+      vcpu      = 2
+      memory_mb = 2048
+      disk_gb   = 30
+
+      network_template = "network-triple.tpl"
 
       networks = [
         {
           network = var.management_network
           ip      = "192.168.10.30"
+        },
+        {
+          network = var.cluster_network
+          ip      = "192.168.20.30"
         },
         {
           network = var.application_network
