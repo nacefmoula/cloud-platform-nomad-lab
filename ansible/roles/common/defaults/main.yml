@@ -1,16 +1,34 @@
 ---
+# =============================================================================
+# Common packages
+# =============================================================================
+
 common_packages:
-  - curl
-  - wget
-  - unzip
-  - jq
-  - git
-  - vim
-  - tree
-  - htop
-  - dnsutils
-  - net-tools
-  - ca-certificates
-  - gnupg
-  - software-properties-common
   - bash-completion
+  - ca-certificates
+  - curl
+  - dnsutils
+  - git
+  - gnupg
+  - htop
+  - jq
+  - net-tools
+  - software-properties-common
+  - tree
+  - unzip
+  - vim
+  - wget
+
+# =============================================================================
+# Timezone
+# =============================================================================
+
+common_timezone: "UTC"
+
+# =============================================================================
+# Services
+# =============================================================================
+
+common_ssh_service: "ssh"
+
+common_qga_service: "qemu-guest-agent"

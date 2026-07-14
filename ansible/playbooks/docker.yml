@@ -1,6 +1,6 @@
 ---
 - name: Install and configure Docker
-  hosts: nomad_clients
+  hosts: docker_nodes
   become: true
 
   roles:

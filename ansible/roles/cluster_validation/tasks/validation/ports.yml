@@ -1,0 +1,80 @@
+---
+# =============================================================================
+# TCP Ports Validation
+# =============================================================================
+
+# =============================================================================
+# Collect
+# =============================================================================
+
+- name: Check expected TCP ports
+  ansible.builtin.wait_for:
+    host: "{{ item.value.host }}"
+    port: "{{ item.value.port }}"
+    state: started
+    timeout: 1
+    connect_timeout: 1
+  loop: "{{ cluster_validation_expected_ports | dict2items }}"
+  register: cluster_validation_ports
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: cluster_validation_expected_ports is defined
+
+# =============================================================================
+# Evaluate
+# =============================================================================
+
+- name: Build ports validation details
+  ansible.builtin.set_fact:
+    ports_details: >-
+      {{
+        ports_details | default({})
+        | combine(
+            {
+              item.item.key: {
+                'host': item.item.value.host,
+                'port': item.item.value.port,
+                'listening': (not item.failed)
+              }
+            },
+            recursive=True
+          )
+      }}
+  loop: "{{ cluster_validation_ports.results }}"
+  when: cluster_validation_expected_ports is defined
+
+- name: Compute ports validation status
+  ansible.builtin.set_fact:
+    ports_status: >-
+      {{
+        cluster_validation_ok
+        if (
+          ports_details.values()
+          | map(attribute='listening')
+          | min
+        )
+        else cluster_validation_failed
+      }}
+  when: cluster_validation_expected_ports is defined
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'ports': {
+                'status': ports_status,
+                'details': ports_details
+              }
+            },
+            recursive=True
+          )
+      }}
+  when: cluster_validation_expected_ports is defined

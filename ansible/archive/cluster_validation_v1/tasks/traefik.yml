@@ -1,0 +1,97 @@
+---
+# =============================================================================
+# Collect Traefik ping endpoint
+# =============================================================================
+
+- name: Collect Traefik ping endpoint
+  ansible.builtin.uri:
+    url: >-
+      http://localhost:{{ cluster_validation_traefik_dashboard_port
+      }}{{ cluster_validation_traefik_ping_endpoint }}
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+    status_code: 200
+  register: traefik_ping
+  changed_when: false
+  failed_when: false
+  when: "'edge_nodes' in group_names"
+
+# =============================================================================
+# Collect Traefik dashboard
+# =============================================================================
+
+- name: Collect Traefik dashboard
+  ansible.builtin.uri:
+    url: >-
+      http://localhost:{{ cluster_validation_traefik_dashboard_port
+      }}{{ cluster_validation_traefik_dashboard_endpoint }}
+    method: GET
+    timeout: "{{ cluster_validation_http_timeout }}"
+    status_code: 200
+  register: traefik_dashboard
+  changed_when: false
+  failed_when: false
+  when: "'edge_nodes' in group_names"
+
+# =============================================================================
+# Update validation report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'traefik': {
+                'status':
+                  (
+                    cluster_validation_ok
+                    if
+                    (
+                      traefik_ping.status == 200
+                      and
+                      traefik_ping.content | trim == 'OK'
+                    )
+                    else
+                    cluster_validation_failed
+                  ),
+                'message':
+                  (
+                    'Traefik proxy is healthy'
+                    if
+                    (
+                      traefik_ping.status == 200
+                      and
+                      traefik_ping.content | trim == 'OK'
+                    )
+                    else
+                    'Traefik validation failed'
+                  ),
+                'details': {
+                  'ping': (
+                    traefik_ping.content | trim
+                    if traefik_ping.status == 200
+                    else 'Unavailable'
+                  ),
+                  'dashboard':
+                    (
+                      'Available'
+                      if
+                      (
+                        traefik_dashboard is defined
+                        and
+                        traefik_dashboard.status == 200
+                      )
+                      else
+                      'Unavailable'
+                    )
+                }
+              }
+            },
+            recursive=True
+          )
+      }}
+  when: "'edge_nodes' in group_names"

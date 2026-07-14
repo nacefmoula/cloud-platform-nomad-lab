@@ -13,15 +13,9 @@
     name: "{{ docker_packages }}"
     state: present
 
-- name: Ensure Docker service is enabled
-  ansible.builtin.systemd:
-    name: "{{ docker_service }}"
-    enabled: true
-
-- name: Ensure Docker service is started
-  ansible.builtin.systemd:
-    name: "{{ docker_service }}"
-    state: started
+# =============================================================================
+# Docker users
+# =============================================================================
 
 - name: Add users to docker group
   ansible.builtin.user:

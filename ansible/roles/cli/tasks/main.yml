@@ -1,0 +1,10 @@
+---
+- import_tasks: install.yml
+  tags:
+    - cli
+    - install
+
+- import_tasks: validation.yml
+  tags:
+    - cli
+    - validation

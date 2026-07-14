@@ -1,0 +1,15 @@
+---
+# =============================================================================
+# Cluster Validation Framework
+# =============================================================================
+
+- name: Validate cluster infrastructure
+  hosts: cluster
+
+  become: true
+
+  gather_facts: true
+
+  roles:
+
+    - cluster_validation

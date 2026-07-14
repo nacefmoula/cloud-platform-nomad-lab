@@ -1,0 +1,196 @@
+---
+# =============================================================================
+# Nomad Validation
+# =============================================================================
+
+# =============================================================================
+# Collect Leader
+# =============================================================================
+
+- name: Collect Nomad leader
+  ansible.builtin.uri:
+    url: "http://{{ cluster_ip }}:{{ nomad_http_port }}/v1/status/leader"
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_nomad_leader
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'nomad' in cluster_validation_expected_services"
+
+# =============================================================================
+# Collect Raft Configuration
+# =============================================================================
+
+- name: Collect Nomad Raft configuration
+  ansible.builtin.uri:
+    url: "http://{{ cluster_ip }}:{{ nomad_http_port }}/v1/operator/raft/configuration"
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_nomad_raft
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'nomad' in cluster_validation_expected_services"
+
+# =============================================================================
+# Collect Nodes
+# =============================================================================
+
+- name: Collect Nomad nodes
+  ansible.builtin.uri:
+    url: "http://{{ cluster_ip }}:{{ nomad_http_port }}/v1/nodes"
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_nomad_nodes
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'nomad' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Facts
+# =============================================================================
+
+- name: Compute Nomad facts
+  ansible.builtin.set_fact:
+
+    nomad_control_plane_available: >-
+      {{
+        cluster_validation_nomad_leader.status == 200
+        and
+        cluster_validation_nomad_raft.status == 200
+      }}
+
+    nomad_nodes_available: >-
+      {{
+        cluster_validation_nomad_nodes.status == 200
+      }}
+
+    nomad_leader_present: >-
+      {{
+        (
+          cluster_validation_nomad_leader.content
+          | trim
+          | length
+        ) > 0
+        if cluster_validation_nomad_leader.status == 200
+        else false
+      }}
+
+    nomad_raft_voters: >-
+      {{
+        (
+          cluster_validation_nomad_raft.json.Servers
+          | selectattr('Voter', 'equalto', true)
+          | list
+          | length
+        ) | int
+        if cluster_validation_nomad_raft.status == 200
+        else 0
+      }}
+
+    nomad_ready_clients: >-
+      {{
+        (
+          cluster_validation_nomad_nodes.json
+          | selectattr('Status', 'equalto', 'ready')
+          | list
+          | length
+        ) | int
+        if cluster_validation_nomad_nodes.status == 200
+        else 0
+      }}
+
+    nomad_unschedulable_clients: >-
+      {{
+        (
+          cluster_validation_nomad_nodes.json
+          | rejectattr('SchedulingEligibility', 'equalto', 'eligible')
+          | list
+          | length
+        ) | int
+        if cluster_validation_nomad_nodes.status == 200
+        else 0
+      }}
+
+  when: "'nomad' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Status
+# =============================================================================
+
+- name: Compute Nomad status
+  ansible.builtin.set_fact:
+
+    nomad_status: >-
+      {% if not nomad_control_plane_available %}
+      {{ cluster_validation_unknown }}
+      {% elif not nomad_leader_present %}
+      {{ cluster_validation_failed }}
+      {% elif (nomad_raft_voters | int) < (cluster_validation_expected_nomad_servers | int) %}
+      {{ cluster_validation_failed }}
+      {% elif not nomad_nodes_available %}
+      {{ cluster_validation_warning }}
+      {% elif (nomad_unschedulable_clients | int) > 0 %}
+      {{ cluster_validation_warning }}
+      {% else %}
+      {{ cluster_validation_ok }}
+      {% endif %}
+
+  when: "'nomad' in cluster_validation_expected_services"
+
+# =============================================================================
+# Build Details
+# =============================================================================
+
+- name: Build Nomad details
+  ansible.builtin.set_fact:
+
+    nomad_details:
+
+      control_plane:
+
+        leader_present: "{{ nomad_leader_present }}"
+
+        raft_voters: "{{ nomad_raft_voters | int }}"
+
+        expected_voters: "{{ cluster_validation_expected_nomad_servers | int }}"
+
+      workers:
+
+        nodes_endpoint_available: "{{ nomad_nodes_available }}"
+
+        ready_clients: "{{ nomad_ready_clients | int }}"
+
+        expected_clients: "{{ cluster_validation_expected_nomad_clients | int }}"
+
+        unschedulable_clients: "{{ nomad_unschedulable_clients | int }}"
+
+  when: "'nomad' in cluster_validation_expected_services"
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'nomad': {
+                'status': nomad_status,
+                'details': nomad_details
+              }
+            },
+            recursive=True
+          )
+      }}
+
+  when: "'nomad' in cluster_validation_expected_services"

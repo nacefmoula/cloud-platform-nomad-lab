@@ -1,27 +1,38 @@
 [Unit]
 Description=HashiCorp Nomad
 Documentation=https://developer.hashicorp.com/nomad/docs
-After=network-online.target consul.service docker.service
+
+Requires=network-online.target
 Wants=network-online.target
+After=network-online.target
+
 Requires=consul.service
+After=consul.service
+
+After=docker.service
 
 [Service]
 User={{ nomad_user }}
 Group={{ nomad_group }}
 
 ExecStart={{ nomad_bin_dir }}/nomad agent -config={{ nomad_config_dir }}
-
 ExecReload=/bin/kill -HUP $MAINPID
 
 KillMode=process
 KillSignal=SIGINT
+TimeoutStopSec=30
+
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 LimitNOFILE=65536
 LimitNPROC=infinity
 TasksMax=infinity
 
-Restart=on-failure
-RestartSec=5
+Delegate=yes
+OOMScoreAdjust=-900
 
 [Install]
 WantedBy=multi-user.target

@@ -2,7 +2,12 @@
 # =============================================================================
 # Deploy Nomad configuration
 # =============================================================================
-
+- name: Debug Nomad variables
+  ansible.builtin.debug:
+    msg:
+      - "host={{ inventory_hostname }}"
+      - "nomad_node_class={{ nomad_node_class }}"
+      - "group_names={{ group_names }}"
 - name: Deploy Nomad configuration
   ansible.builtin.template:
     src: nomad.hcl.j2

@@ -1,0 +1,46 @@
+---
+# =============================================================================
+# Collect Docker information
+# =============================================================================
+
+- name: Collect Docker daemon information
+  ansible.builtin.command:
+    cmd: docker info --format '{{ json . }}'
+  register: docker_info
+  changed_when: false
+  failed_when: false
+
+# =============================================================================
+# Update validation report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'docker': {
+                'status':
+                  (
+                    cluster_validation_ok
+                    if docker_info.rc == 0
+                    else cluster_validation_failed
+                  ),
+                'message':
+                  (
+                    'Docker daemon is healthy'
+                    if docker_info.rc == 0
+                    else 'Docker daemon is unavailable'
+                  ),
+                'details': (
+                  docker_info.stdout | from_json
+                  if docker_info.rc == 0
+                  else {}
+                )
+              }
+            },
+            recursive=True
+          )
+      }}

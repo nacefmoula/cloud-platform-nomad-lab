@@ -1,0 +1,7 @@
+---
+- name: Deploy Traefik
+  hosts: management_nodes
+  become: false
+
+  roles:
+    - traefik

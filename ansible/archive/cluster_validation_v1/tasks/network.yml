@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# Collect network interfaces
+# =============================================================================
+
+- name: Collect network interfaces
+  ansible.builtin.command:
+    cmd: ip -brief address
+  register: network_interfaces
+  changed_when: false
+  failed_when: false
+
+# =============================================================================
+# Evaluate network health
+# =============================================================================
+
+- name: Evaluate network health
+  ansible.builtin.set_fact:
+    cluster_validation_network_status: >-
+      {{
+        cluster_validation_ok
+        if network_interfaces.rc == 0
+        else cluster_validation_failed
+      }}
+
+    cluster_validation_network_message: >-
+      {{
+        'Network interfaces successfully detected'
+        if network_interfaces.rc == 0
+        else 'Unable to retrieve network interfaces'
+      }}
+
+# =============================================================================
+# Update validation report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'network': {
+                'status': cluster_validation_network_status,
+                'message': cluster_validation_network_message,
+                'interfaces': network_interfaces.stdout_lines | default([])
+              }
+            },
+            recursive=True
+          )
+      }}

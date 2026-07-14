@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# Check Traefik Job Status
+# =============================================================================
+
+- name: Check Traefik job status
+  ansible.builtin.command:
+    cmd: nomad job status {{ traefik_job_name }}
+  register: traefik_job_status
+  changed_when: false
+
+# =============================================================================
+# Display Job Status
+# =============================================================================
+
+- name: Display Traefik job status
+  ansible.builtin.debug:
+    msg: "{{ traefik_job_status.stdout_lines }}"
+
+# =============================================================================
+# Check Allocation Status
+# =============================================================================
+
+- name: Check Traefik allocation
+  ansible.builtin.command:
+    cmd: nomad alloc status $(nomad job allocs -short {{ traefik_job_name }} | awk 'NR==2{print $1}')
+  args:
+    executable: /bin/bash
+  register: traefik_alloc_status
+  changed_when: false
+
+# =============================================================================
+# Display Allocation Status
+# =============================================================================
+
+- name: Display Traefik allocation
+  ansible.builtin.debug:
+    msg: "{{ traefik_alloc_status.stdout_lines }}"

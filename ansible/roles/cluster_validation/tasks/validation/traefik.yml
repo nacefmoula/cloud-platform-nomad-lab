@@ -1,0 +1,130 @@
+---
+# =============================================================================
+# Traefik Validation
+# =============================================================================
+
+# =============================================================================
+# Collect API Version
+# =============================================================================
+
+- name: Collect Traefik API version
+  ansible.builtin.uri:
+    url: "http://{{ cluster_ip }}:{{ traefik_dashboard_port }}/api/version"
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_traefik_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'traefik' in cluster_validation_expected_services"
+
+# =============================================================================
+# Collect Ping
+# =============================================================================
+
+- name: Collect Traefik ping status
+  ansible.builtin.uri:
+    url: "http://{{ cluster_ip }}:{{ traefik_dashboard_port }}/ping"
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_traefik_ping
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'traefik' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Facts
+# =============================================================================
+
+- name: Compute Traefik facts
+  ansible.builtin.set_fact:
+
+    traefik_api_reachable: >-
+      {{
+        cluster_validation_traefik_version.json is defined
+      }}
+
+    traefik_ping_ok: >-
+      {{
+        (
+          cluster_validation_traefik_ping.content
+          | trim
+        ) == "OK"
+        if cluster_validation_traefik_ping.content is defined
+        else false
+      }}
+
+    traefik_version: >-
+      {{
+        cluster_validation_traefik_version.json.Version
+        | default("")
+        if cluster_validation_traefik_version.json is defined
+        else ""
+      }}
+
+  when: "'traefik' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Status
+# =============================================================================
+
+- name: Compute Traefik status
+  ansible.builtin.set_fact:
+
+    traefik_status: >-
+      {% if not traefik_api_reachable %}
+      {{ cluster_validation_unknown }}
+      {% elif not traefik_ping_ok %}
+      {{ cluster_validation_failed }}
+      {% else %}
+      {{ cluster_validation_ok }}
+      {% endif %}
+
+  when: "'traefik' in cluster_validation_expected_services"
+
+# =============================================================================
+# Build Details
+# =============================================================================
+
+- name: Build Traefik details
+  ansible.builtin.set_fact:
+
+    traefik_details:
+
+      api:
+
+        reachable: "{{ traefik_api_reachable }}"
+
+        version: "{{ traefik_version }}"
+
+      health:
+
+        ping: "{{ traefik_ping_ok }}"
+
+  when: "'traefik' in cluster_validation_expected_services"
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'traefik': {
+                'status': traefik_status,
+                'details': traefik_details
+              }
+            },
+            recursive=True
+          )
+      }}
+
+  when: "'traefik' in cluster_validation_expected_services"

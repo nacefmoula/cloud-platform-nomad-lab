@@ -1,0 +1,7 @@
+---
+- name: Validate Cluster Infrastructure
+  hosts: cluster
+  become: true
+
+  roles:
+    - cluster_validation

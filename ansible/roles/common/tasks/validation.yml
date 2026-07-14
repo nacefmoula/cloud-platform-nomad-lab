@@ -1,16 +1,54 @@
 ---
+# =============================================================================
+# Check Python
+# =============================================================================
+
 - name: Check Python version
-  ansible.builtin.command: python3 --version
+  ansible.builtin.command:
+    cmd: python3 --version
   register: python_version
   changed_when: false
 
+# =============================================================================
+# Check hostname
+# =============================================================================
+
 - name: Check hostname
-  ansible.builtin.command: hostname
+  ansible.builtin.command:
+    cmd: hostname
   register: hostname_result
   changed_when: false
 
-- name: Display validation summary
+# =============================================================================
+# Check SSH service
+# =============================================================================
+
+- name: Check SSH service
+  ansible.builtin.command:
+    cmd: systemctl is-active {{ common_ssh_service }}
+  register: ssh_status
+  changed_when: false
+
+# =============================================================================
+# Check QEMU Guest Agent
+# =============================================================================
+
+- name: Check QEMU Guest Agent service
+  ansible.builtin.command:
+    cmd: systemctl is-active {{ common_qga_service }}
+  register: qga_status
+  changed_when: false
+
+# =============================================================================
+# Display validation summary
+# =============================================================================
+
+- name: Display common validation
   ansible.builtin.debug:
     msg:
-      - "Host: {{ hostname_result.stdout }}"
-      - "Python: {{ python_version.stdout }}"
+      - "=================================================="
+      - "Host        : {{ hostname_result.stdout }}"
+      - "Python      : {{ python_version.stdout }}"
+      - "SSH         : {{ ssh_status.stdout }}"
+      - "QEMU Agent  : {{ qga_status.stdout }}"
+      - "=================================================="

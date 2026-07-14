@@ -1,0 +1,47 @@
+---
+# =============================================================================
+# Cluster Validation Framework V2
+# Pipeline Orchestrator
+# =============================================================================
+
+- name: Initialize validation framework
+  ansible.builtin.import_tasks: initialize.yml
+
+# =============================================================================
+# Infrastructure Validation
+# =============================================================================
+
+- name: Validate cluster network
+  ansible.builtin.import_tasks: validation/cluster_network.yml
+
+- name: Validate system services
+  ansible.builtin.import_tasks: validation/services.yml
+
+- name: Validate TCP ports
+  ansible.builtin.import_tasks: validation/ports.yml
+
+# =============================================================================
+# Platform Validation
+# =============================================================================
+
+- name: Validate Docker
+  ansible.builtin.import_tasks: validation/docker.yml
+
+- name: Validate Consul
+  ansible.builtin.import_tasks: validation/consul.yml
+
+- name: Validate Nomad
+  ansible.builtin.import_tasks: validation/nomad.yml
+
+- name: Validate Vault
+  ansible.builtin.import_tasks: validation/vault.yml
+
+- name: Validate Traefik
+  ansible.builtin.import_tasks: validation/traefik.yml
+
+# =============================================================================
+# Reporting
+# =============================================================================
+
+- name: Compute overall validation status
+  ansible.builtin.import_tasks: overall.yml

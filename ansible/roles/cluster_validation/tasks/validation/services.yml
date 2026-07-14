@@ -1,0 +1,96 @@
+---
+# =============================================================================
+# System Services Validation
+# =============================================================================
+# =============================================================================
+# Debug (temporaire)
+# =============================================================================
+
+- name: Debug expected services
+  ansible.builtin.debug:
+    var: cluster_validation_expected_services
+# =============================================================================
+# Collect
+# =============================================================================
+
+- name: Collect systemd services information # noqa command-instead-of-module
+  ansible.builtin.command:
+    cmd: >
+      systemctl show {{ item }}
+      --property=ActiveState
+      --property=UnitFileState
+      --value
+  loop: "{{ cluster_validation_expected_services }}"
+  register: cluster_validation_services
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: cluster_validation_expected_services | length > 0
+
+# =============================================================================
+# Evaluate
+# =============================================================================
+
+- name: Build services validation details
+  ansible.builtin.set_fact:
+    services_details: >-
+      {{
+        services_details | default({})
+        | combine(
+            {
+              item.item: {
+                'active': (service_state[0] == 'active'),
+                'enabled': (service_state[1] == 'enabled')
+              }
+            },
+            recursive=True
+          )
+      }}
+  vars:
+    service_state: "{{ item.stdout_lines }}"
+  loop: "{{ cluster_validation_services.results }}"
+  when: cluster_validation_expected_services | length > 0
+
+- name: Compute services validation status
+  ansible.builtin.set_fact:
+
+    services_status: >-
+      {{
+        cluster_validation_ok
+        if (
+          services_details.values()
+          | map(attribute='active')
+          | min
+        )
+        and
+        (
+          services_details.values()
+          | map(attribute='enabled')
+          | min
+        )
+        else cluster_validation_failed
+      }}
+
+  when: cluster_validation_expected_services | length > 0
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'services': {
+                'status': services_status,
+                'details': services_details
+              }
+            },
+            recursive=True
+          )
+      }}
+
+  when: cluster_validation_expected_services | length > 0

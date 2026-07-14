@@ -1,4 +1,8 @@
 ---
+# =============================================================================
+# Configure system timezone
+# =============================================================================
+
 - name: Configure system timezone
   community.general.timezone:
-    name: UTC
+    name: "{{ common_timezone }}"

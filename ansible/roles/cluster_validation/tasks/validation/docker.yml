@@ -1,0 +1,67 @@
+---
+# =============================================================================
+# Docker Validation
+# =============================================================================
+
+# =============================================================================
+# Collect
+# =============================================================================
+
+- name: Collect Docker server information # noqa command-instead-of-module
+  ansible.builtin.command:
+    cmd: >-
+      docker version --format '{{ "{{" }}.Server.Version{{ "}}" }}'
+  register: cluster_validation_docker
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'docker' in cluster_validation_expected_services"
+
+# =============================================================================
+# Evaluate
+# =============================================================================
+
+- name: Evaluate Docker health
+  ansible.builtin.set_fact:
+
+    docker_status: >-
+      {{
+        cluster_validation_ok
+        if cluster_validation_docker.rc == 0
+        else cluster_validation_failed
+      }}
+
+    docker_details:
+
+      daemon_running: "{{ cluster_validation_docker.rc == 0 }}"
+
+      server_version: >-
+        {{
+          cluster_validation_docker.stdout
+          if cluster_validation_docker.rc == 0
+          else ""
+        }}
+
+  when: "'docker' in cluster_validation_expected_services"
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'docker': {
+                'status': docker_status,
+                'details': docker_details
+              }
+            },
+            recursive=True
+          )
+      }}
+
+  when: "'docker' in cluster_validation_expected_services"

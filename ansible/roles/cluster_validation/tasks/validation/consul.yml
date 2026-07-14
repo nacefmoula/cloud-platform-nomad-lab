@@ -1,0 +1,149 @@
+---
+# =============================================================================
+# Consul Validation
+# =============================================================================
+
+# =============================================================================
+# Collect Leader
+# =============================================================================
+
+- name: Collect Consul leader
+  ansible.builtin.uri:
+    url: >-
+      http://{{ cluster_ip }}:{{ consul_http_port }}/v1/status/leader
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_consul_leader
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'consul' in cluster_validation_expected_services"
+
+# =============================================================================
+# Collect Members
+# =============================================================================
+
+- name: Collect Consul members
+  ansible.builtin.uri:
+    url: >-
+      http://{{ cluster_ip }}:{{ consul_http_port }}/v1/agent/members
+    method: GET
+    return_content: true
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_consul_members
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'consul' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Facts
+# =============================================================================
+
+- name: Compute Consul facts
+  ansible.builtin.set_fact:
+
+    consul_alive_servers: >-
+      {{
+        (
+          cluster_validation_consul_members.json
+          | selectattr('Status', 'equalto', 1)
+          | selectattr('Tags.role', 'equalto', 'consul')
+          | list
+          | length
+        )
+        if cluster_validation_consul_members.status == 200
+        else 0
+      }}
+
+    consul_leader_present: >-
+      {{
+        cluster_validation_consul_leader.status == 200
+        and
+        (
+          cluster_validation_consul_leader.content
+          | trim
+          | length
+        ) > 0
+      }}
+
+    consul_local_member: >-
+      {{
+        (
+          cluster_validation_consul_members.json
+          | selectattr('Name', 'equalto', inventory_hostname)
+          | list
+          | length
+        ) > 0
+        if cluster_validation_consul_members.status == 200
+        else false
+      }}
+
+  when: "'consul' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Status
+# =============================================================================
+
+- name: Compute Consul status
+  ansible.builtin.set_fact:
+
+    consul_status: >-
+      {{
+        cluster_validation_ok
+        if
+        consul_leader_present
+        and
+        consul_local_member
+        and
+        (
+          consul_alive_servers
+          == cluster_validation_expected_consul_servers
+        )
+        else cluster_validation_failed
+      }}
+
+  when: "'consul' in cluster_validation_expected_services"
+
+# =============================================================================
+# Build Details
+# =============================================================================
+
+- name: Build Consul details
+  ansible.builtin.set_fact:
+
+    consul_details:
+
+      leader_present: "{{ consul_leader_present }}"
+
+      alive_servers: "{{ consul_alive_servers }}"
+
+      expected_servers: "{{ cluster_validation_expected_consul_servers }}"
+
+      local_member: "{{ consul_local_member }}"
+
+  when: "'consul' in cluster_validation_expected_services"
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'consul': {
+                'status': consul_status,
+                'details': consul_details
+              }
+            },
+            recursive=True
+          )
+      }}
+
+  when: "'consul' in cluster_validation_expected_services"

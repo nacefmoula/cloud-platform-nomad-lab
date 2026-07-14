@@ -1,11 +1,19 @@
 ---
+# =============================================================================
+# Install QEMU Guest Agent
+# =============================================================================
+
 - name: Ensure QEMU Guest Agent is installed
   ansible.builtin.package:
-    name: qemu-guest-agent
+    name: "{{ common_qga_service }}"
     state: present
 
-- name: Ensure QEMU Guest Agent is running
-  ansible.builtin.service:
-    name: qemu-guest-agent
-    state: started
+# =============================================================================
+# Enable and start QEMU Guest Agent
+# =============================================================================
 
+- name: Ensure QEMU Guest Agent is enabled and started
+  ansible.builtin.service:
+    name: "{{ common_qga_service }}"
+    enabled: true
+    state: started

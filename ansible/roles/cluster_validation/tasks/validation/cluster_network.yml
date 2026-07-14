@@ -1,0 +1,70 @@
+---
+# =============================================================================
+# Cluster Network Validation
+# =============================================================================
+
+# =============================================================================
+# Collect
+# =============================================================================
+
+- name: Collect network interfaces
+  ansible.builtin.command:
+    cmd: ip -j address
+  register: cluster_network_interfaces
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# =============================================================================
+# Evaluate
+# =============================================================================
+
+- name: Evaluate cluster network
+  ansible.builtin.set_fact:
+
+    cluster_network_ip_present: >-
+      {{
+        cluster_ip in
+        (
+          cluster_network_interfaces.stdout
+          | from_json
+          | map(attribute='addr_info')
+          | flatten
+          | map(attribute='local')
+          | list
+        )
+      }}
+
+- name: Compute cluster network status
+  ansible.builtin.set_fact:
+
+    cluster_network_status: >-
+      {{
+        cluster_validation_ok
+        if cluster_network_ip_present
+        else cluster_validation_failed
+      }}
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'cluster_network': {
+                'status': cluster_network_status,
+                'details': {
+                  'expected_cluster_ip': cluster_ip,
+                  'ip_present': cluster_network_ip_present
+                }
+              }
+            },
+            recursive=True
+          )
+      }}

@@ -1,0 +1,144 @@
+job "{{ traefik_job_name }}" {
+
+  datacenters = [
+{% for dc in traefik_datacenter %}
+    "{{ dc }}"{% if not loop.last %},{% endif %}
+{% endfor %}
+  ]
+
+  type = "service"
+
+  group "traefik" {
+
+    count = 1
+
+    shutdown_delay = "5s"
+
+    constraint {
+
+      attribute = "${node.class}"
+
+      value = "{{ traefik_node_class }}"
+
+    }
+
+    restart {
+
+      attempts = 3
+
+      interval = "30m"
+
+      delay = "15s"
+
+      mode = "fail"
+
+    }
+
+    update {
+
+      max_parallel = 1
+
+      min_healthy_time = "10s"
+
+      healthy_deadline = "5m"
+
+      auto_revert = true
+
+
+    }
+
+    network {
+
+      port "http" {
+
+        static = {{ traefik_http_port }}
+
+      }
+
+      port "https" {
+
+        static = {{ traefik_https_port }}
+
+      }
+
+      port "dashboard" {
+
+        static = {{ traefik_dashboard_port }}
+
+      }
+
+    }
+
+    task "traefik" {
+
+      driver = "docker"
+
+      config {
+
+        image = "{{ traefik_image }}"
+
+        ports = [
+          "http",
+          "https",
+          "dashboard"
+        ]
+
+        volumes = [
+          "local/traefik.yml:/etc/traefik/traefik.yml"
+        ]
+
+      }
+
+      template {
+
+        destination = "local/traefik.yml"
+
+        change_mode = "restart"
+
+        data = <<EOF
+{{ lookup('template', 'traefik.yml.j2') }}
+EOF
+
+      }
+
+      service {
+
+        name = "traefik"
+
+        port = "dashboard"
+
+        tags = [
+
+          "traefik.enable=false"
+
+        ]
+
+        check {
+
+          name = "Traefik HTTP"
+
+          type = "http"
+
+          path = "/ping"
+
+          interval = "10s"
+
+          timeout = "2s"
+
+        }
+
+      }
+
+      resources {
+
+        cpu = 500
+
+        memory = 256
+
+      }
+
+    }
+
+  }
+
+}

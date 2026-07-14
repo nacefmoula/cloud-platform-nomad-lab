@@ -1,0 +1,114 @@
+---
+# =============================================================================
+# Overall Cluster Validation
+# =============================================================================
+
+- name: Compute overall validation
+  ansible.builtin.set_fact:
+
+    cluster_validation_overall:
+
+      status: >-
+        {%
+        if
+        cluster_validation.values()
+        | map(attribute='status')
+        | select('equalto', cluster_validation_failed)
+        | list
+        | length > 0
+        %}
+        {{ cluster_validation_failed }}
+        {%
+        elif
+        cluster_validation.values()
+        | map(attribute='status')
+        | select('equalto', cluster_validation_unknown)
+        | list
+        | length > 0
+        %}
+        {{ cluster_validation_unknown }}
+        {%
+        elif
+        cluster_validation.values()
+        | map(attribute='status')
+        | select('equalto', cluster_validation_warning)
+        | list
+        | length > 0
+        %}
+        {{ cluster_validation_warning }}
+        {%
+        else
+        %}
+        {{ cluster_validation_ok }}
+        {%
+        endif
+        %}
+
+      statistics:
+
+        total: "{{ cluster_validation | length }}"
+
+        ok: >-
+          {{
+            cluster_validation.values()
+            | map(attribute='status')
+            | select('equalto', cluster_validation_ok)
+            | list
+            | length
+          }}
+
+        warning: >-
+          {{
+            cluster_validation.values()
+            | map(attribute='status')
+            | select('equalto', cluster_validation_warning)
+            | list
+            | length
+          }}
+
+        failed: >-
+          {{
+            cluster_validation.values()
+            | map(attribute='status')
+            | select('equalto', cluster_validation_failed)
+            | list
+            | length
+          }}
+
+        unknown: >-
+          {{
+            cluster_validation.values()
+            | map(attribute='status')
+            | select('equalto', cluster_validation_unknown)
+            | list
+            | length
+          }}
+
+      components:
+
+        failed: >-
+          {{
+            cluster_validation
+            | dict2items
+            | selectattr('value.status','equalto',cluster_validation_failed)
+            | map(attribute='key')
+            | list
+          }}
+
+        warning: >-
+          {{
+            cluster_validation
+            | dict2items
+            | selectattr('value.status','equalto',cluster_validation_warning)
+            | map(attribute='key')
+            | list
+          }}
+
+        unknown: >-
+          {{
+            cluster_validation
+            | dict2items
+            | selectattr('value.status','equalto',cluster_validation_unknown)
+            | map(attribute='key')
+            | list
+          }}

@@ -1,0 +1,32 @@
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: {{ traefik_log_level }}
+
+api:
+  dashboard: {{ traefik_dashboard | lower }}
+  insecure: {{ traefik_dashboard_insecure | lower }}
+
+entryPoints:
+
+  web:
+    address: ":{{ traefik_http_port }}"
+
+  websecure:
+    address: ":{{ traefik_https_port }}"
+
+providers:
+
+  nomad:
+    endpoint:
+      address: "{{ traefik_provider_nomad_endpoint }}"
+
+    exposedByDefault: false
+
+    refreshInterval: "5s"
+
+ping: {}
+
+accessLog: {}

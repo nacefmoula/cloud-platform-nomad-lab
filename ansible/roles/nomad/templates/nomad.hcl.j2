@@ -8,7 +8,6 @@ bind_addr = "0.0.0.0"
 
 log_level = "{{ nomad_log_level }}"
 
-
 # =============================================================================
 # Server configuration
 # =============================================================================
@@ -21,20 +20,22 @@ server {
 
 }
 
-
 # =============================================================================
 # Client configuration
 # =============================================================================
 
 client {
 
-  enabled = {% if inventory_hostname in groups['nomad_clients'] %}true{% else %}false{% endif %}
+  enabled = {% if inventory_hostname in groups['nomad_clients'] or inventory_hostname in groups['edge_nodes'] %}true{% else %}false{% endif %}
+
+  node_class = "{{ nomad_node_class | default('worker') }}"
 
   state_dir = "{{ nomad_data_dir }}/client"
 
   alloc_dir = "{{ nomad_alloc_dir }}"
 
 }
+
 server_join {
 
   retry_join = [
@@ -44,6 +45,7 @@ server_join {
   ]
 
 }
+
 # =============================================================================
 # Network advertisement
 # =============================================================================
@@ -58,7 +60,6 @@ advertise {
 
 }
 
-
 # =============================================================================
 # Consul integration
 # =============================================================================
@@ -68,7 +69,6 @@ consul {
   address = "{{ nomad_consul_address }}"
 
 }
-
 
 # =============================================================================
 # Docker driver

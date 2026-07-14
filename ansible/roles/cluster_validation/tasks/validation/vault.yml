@@ -1,0 +1,171 @@
+---
+# =============================================================================
+# Vault Validation
+# =============================================================================
+
+# =============================================================================
+# Collect
+# =============================================================================
+
+- name: Collect Vault health
+  ansible.builtin.uri:
+    url: "http://{{ cluster_ip }}:{{ vault_http_port }}/v1/sys/health"
+    method: GET
+    return_content: true
+    status_code:
+      - 200
+      - 429
+      - 472
+      - 473
+      - 501
+      - 503
+    timeout: "{{ cluster_validation_http_timeout }}"
+  register: cluster_validation_vault_health
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: "'vault' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Facts
+# =============================================================================
+
+- name: Compute Vault facts
+  ansible.builtin.set_fact:
+
+    vault_response_available: >-
+      {{
+        cluster_validation_vault_health.json is defined
+      }}
+
+    vault_http_code: >-
+      {{
+        cluster_validation_vault_health.status
+        | default(-1)
+      }}
+
+    vault_initialized: >-
+      {{
+        cluster_validation_vault_health.json.initialized
+        if cluster_validation_vault_health.json is defined
+        else false
+      }}
+
+    vault_sealed: >-
+      {{
+        cluster_validation_vault_health.json.sealed
+        if cluster_validation_vault_health.json is defined
+        else true
+      }}
+
+    vault_standby: >-
+      {{
+        cluster_validation_vault_health.json.standby
+        if cluster_validation_vault_health.json is defined
+        else false
+      }}
+
+    vault_performance_standby: >-
+      {{
+        cluster_validation_vault_health.json.performance_standby
+        | default(false)
+        if cluster_validation_vault_health.json is defined
+        else false
+      }}
+
+    vault_version: >-
+      {{
+        cluster_validation_vault_health.json.version
+        | default("")
+        if cluster_validation_vault_health.json is defined
+        else ""
+      }}
+
+    vault_mode: >-
+      {% if cluster_validation_vault_health.json is not defined %}
+      unknown
+      {% elif not cluster_validation_vault_health.json.initialized %}
+      uninitialized
+      {% elif cluster_validation_vault_health.json.sealed %}
+      sealed
+      {% elif cluster_validation_vault_health.status == 472 %}
+      dr_secondary
+      {% elif cluster_validation_vault_health.json.performance_standby | default(false) %}
+      performance_standby
+      {% elif cluster_validation_vault_health.json.standby %}
+      standby
+      {% else %}
+      active
+      {% endif %}
+
+  when: "'vault' in cluster_validation_expected_services"
+
+# =============================================================================
+# Compute Status
+# =============================================================================
+
+- name: Compute Vault status
+  ansible.builtin.set_fact:
+
+    vault_status: >-
+      {% if not vault_response_available %}
+      {{ cluster_validation_unknown }}
+      {% elif vault_mode in ['active', 'standby', 'performance_standby'] %}
+      {{ cluster_validation_ok }}
+      {% elif vault_mode == 'dr_secondary' %}
+      {{ cluster_validation_warning }}
+      {% elif vault_mode in ['sealed', 'uninitialized'] %}
+      {{ cluster_validation_failed }}
+      {% else %}
+      {{ cluster_validation_unknown }}
+      {% endif %}
+
+  when: "'vault' in cluster_validation_expected_services"
+
+# =============================================================================
+# Build Details
+# =============================================================================
+
+- name: Build Vault details
+  ansible.builtin.set_fact:
+
+    vault_details:
+
+      node:
+
+        mode: "{{ vault_mode }}"
+
+        initialized: "{{ vault_initialized }}"
+
+        sealed: "{{ vault_sealed }}"
+
+        standby: "{{ vault_standby }}"
+
+        performance_standby: "{{ vault_performance_standby }}"
+
+        version: "{{ vault_version }}"
+
+  when: "'vault' in cluster_validation_expected_services"
+
+# =============================================================================
+# Update Validation Report
+# =============================================================================
+
+- name: Update cluster validation report
+  ansible.builtin.set_fact:
+
+    cluster_validation: >-
+      {{
+        cluster_validation
+        | combine(
+            {
+              'vault': {
+                'status': vault_status,
+                'details': vault_details
+              }
+            },
+            recursive=True
+          )
+      }}
+
+  when: "'vault' in cluster_validation_expected_services"

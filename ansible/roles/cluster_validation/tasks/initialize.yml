@@ -1,0 +1,8 @@
+---
+# =============================================================================
+# Initialize Cluster Validation Framework
+# =============================================================================
+
+- name: Initialize cluster validation report
+  ansible.builtin.set_fact:
+    cluster_validation: {}

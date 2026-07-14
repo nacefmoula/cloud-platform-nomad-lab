@@ -1,0 +1,50 @@
+---
+# =============================================================================
+# Install Nomad CLI
+# =============================================================================
+
+- name: Install Nomad CLI
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+  vars:
+    hashicorp_binary_name: nomad
+    hashicorp_expected_version: "{{ nomad_version }}"
+    hashicorp_archive: "nomad_{{ nomad_version }}_linux_amd64.zip"
+    hashicorp_local_archive: "{{ cli_artifacts_dir }}/nomad/nomad_{{ nomad_version }}_linux_amd64.zip"
+
+# =============================================================================
+# Install Consul CLI
+# =============================================================================
+
+- name: Install Consul CLI
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+  vars:
+    hashicorp_binary_name: consul
+    hashicorp_expected_version: "{{ consul_version }}"
+    hashicorp_archive: "consul_{{ consul_version }}_linux_amd64.zip"
+    hashicorp_local_archive: "{{ cli_artifacts_dir }}/consul/consul_{{ consul_version }}_linux_amd64.zip"
+
+# =============================================================================
+# Install Vault CLI
+# =============================================================================
+
+- name: Install Vault CLI
+  ansible.builtin.include_role:
+    name: hashicorp_binary
+  vars:
+    hashicorp_binary_name: vault
+    hashicorp_expected_version: "{{ vault_version }}"
+    hashicorp_archive: "vault_{{ vault_version }}_linux_amd64.zip"
+    hashicorp_local_archive: "{{ cli_artifacts_dir }}/vault/vault_{{ vault_version }}_linux_amd64.zip"
+# =============================================================================
+# Configure HashiCorp CLI environment
+# =============================================================================
+
+- name: Install HashiCorp CLI environment
+  ansible.builtin.template:
+    src: hashicorp-cli.sh.j2
+    dest: /etc/profile.d/hashicorp-cli.sh
+    owner: root
+    group: root
+    mode: "0644"

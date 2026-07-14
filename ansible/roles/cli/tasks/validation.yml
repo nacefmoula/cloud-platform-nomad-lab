@@ -1,0 +1,42 @@
+---
+# =============================================================================
+# Validate Nomad
+# =============================================================================
+
+- name: Check Nomad version
+  ansible.builtin.command:
+    cmd: nomad version
+  register: nomad_version_output
+  changed_when: false
+
+- name: Display Nomad version
+  ansible.builtin.debug:
+    msg: "{{ nomad_version_output.stdout_lines }}"
+
+# =============================================================================
+# Validate Consul
+# =============================================================================
+
+- name: Check Consul version
+  ansible.builtin.command:
+    cmd: consul version
+  register: consul_version_output
+  changed_when: false
+
+- name: Display Consul version
+  ansible.builtin.debug:
+    msg: "{{ consul_version_output.stdout_lines }}"
+
+# =============================================================================
+# Validate Vault
+# =============================================================================
+
+- name: Check Vault version
+  ansible.builtin.command:
+    cmd: vault version
+  register: vault_version_output
+  changed_when: false
+
+- name: Display Vault version
+  ansible.builtin.debug:
+    msg: "{{ vault_version_output.stdout_lines }}"

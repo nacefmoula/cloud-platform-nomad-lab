@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# Cluster Validation Framework
+# =============================================================================
+
+cluster_validation_name: "Cluster Validation"
+
+cluster_validation_version: "2.0.0"
+
+# =============================================================================
+# Validation Status
+# =============================================================================
+
+cluster_validation_ok: "OK"
+
+cluster_validation_warning: "WARNING"
+
+cluster_validation_failed: "FAILED"
+
+cluster_validation_unknown: "UNKNOWN"
+
+# =============================================================================
+# Timeouts
+# =============================================================================
+
+cluster_validation_http_timeout: 5
+
+cluster_validation_tcp_timeout: 5
+
+cluster_validation_command_timeout: 10
+
+# =============================================================================
+# Systemd Services
+# =============================================================================
+
+cluster_validation_service_docker: docker
+
+cluster_validation_service_consul: consul
+
+cluster_validation_service_nomad: nomad
+
+cluster_validation_service_vault: vault
+
+# =============================================================================
+# Expected Cluster Topology
+# =============================================================================
+
+cluster_validation_expected_consul_servers: 3
+
+cluster_validation_expected_nomad_servers: 3
+
+cluster_validation_expected_nomad_clients: 3
