@@ -24,11 +24,18 @@
 # =============================================================================
 
 - name: Check SSH service
-  ansible.builtin.command:
-    cmd: systemctl is-active {{ common_ssh_service }}
+  ansible.builtin.shell: |
+    if systemctl is-active --quiet {{ common_ssh_service }} || \
+       systemctl is-active --quiet ssh.socket; then
+      echo active
+    else
+      echo inactive
+      exit 1
+    fi
+  args:
+    executable: /bin/bash
   register: ssh_status
   changed_when: false
-
 # =============================================================================
 # Check QEMU Guest Agent
 # =============================================================================
