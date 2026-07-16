@@ -4,9 +4,17 @@
 
 terraform/.terraform/
 terraform/.terraform.lock.hcl
+
 terraform/*.tfstate
 terraform/*.tfstate.*
+
+terraform.tfstate
+terraform.tfstate.*
+
 terraform/terraform.tfvars
+
+crash.log
+crash.*.log
 
 # ==========================================================
 # Virtual machines (NEVER version)
@@ -43,5 +51,10 @@ cloud-init/generated/
 
 *.tmp
 *.swp
+
+# ==========================================================
+# Vault
+# ==========================================================
+
 vaultsecrets/
 vaultsecrets.txt
