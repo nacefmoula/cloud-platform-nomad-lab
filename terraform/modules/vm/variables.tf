@@ -84,10 +84,9 @@ variable "ssh_username" {
 }
 
 variable "ssh_public_key" {
-  description = "SSH public key."
+  description = "SSH public key injected into the virtual machine."
   type        = string
 }
-
 # ----------------------------------------------------------
 # DNS
 # ----------------------------------------------------------

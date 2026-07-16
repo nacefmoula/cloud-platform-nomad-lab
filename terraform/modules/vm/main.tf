@@ -47,7 +47,7 @@ resource "local_file" "user_data" {
 
 resource "local_file" "meta_data" {
 
-  filename = "${var.cloudinit_generated_dir}/${var.hostname}-meta-data"
+  filename             = "${var.cloudinit_generated_dir}/${var.hostname}-meta-data"
   file_permission      = "0644"
   directory_permission = "0755"
   content = templatefile(
@@ -64,7 +64,7 @@ resource "local_file" "meta_data" {
 
 resource "local_file" "network_config" {
 
-  filename = "${var.cloudinit_generated_dir}/${var.hostname}-network-config"
+  filename             = "${var.cloudinit_generated_dir}/${var.hostname}-network-config"
   file_permission      = "0644"
   directory_permission = "0755"
   content = templatefile(
@@ -98,7 +98,7 @@ resource "libvirt_cloudinit_disk" "cloudinit" {
 
 resource "libvirt_domain" "vm" {
 
-  name   = var.hostname
+  name = var.hostname
 
   qemu_agent = true
 
@@ -106,10 +106,10 @@ resource "libvirt_domain" "vm" {
 
   memory = var.memory_mb
 
-  vcpu   = var.vcpu
+  vcpu = var.vcpu
 
   cpu {
-  mode = "host-passthrough"
+    mode = "host-passthrough"
   }
 
   cloudinit = libvirt_cloudinit_disk.cloudinit.id
@@ -120,13 +120,13 @@ resource "libvirt_domain" "vm" {
 
   dynamic "network_interface" {
 
-  for_each = var.networks
+    for_each = var.networks
 
-  content {
-    network_name = network_interface.value.network
+    content {
+      network_name = network_interface.value.network
+    }
+
   }
-
-}
 
   console {
     type        = "pty"
@@ -135,13 +135,13 @@ resource "libvirt_domain" "vm" {
   }
 
   console {
-    type = "pty"
+    type        = "pty"
     target_type = "virtio"
     target_port = "1"
   }
 
   graphics {
-    type = "spice"
+    type     = "spice"
     autoport = true
   }
 

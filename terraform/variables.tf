@@ -43,12 +43,10 @@ variable "ssh_username" {
   description = "Default SSH user."
   type        = string
 }
-
 variable "ssh_public_key" {
   description = "SSH public key used to access all virtual machines."
   type        = string
 }
-
 # ----------------------------------------------------------
 # DNS
 # ----------------------------------------------------------

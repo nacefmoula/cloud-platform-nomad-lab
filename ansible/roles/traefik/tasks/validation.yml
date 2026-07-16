@@ -1,11 +1,21 @@
 ---
 # =============================================================================
+# Nomad API endpoint
+# =============================================================================
+
+- name: Define Nomad API endpoint
+  ansible.builtin.set_fact:
+    nomad_api_addr: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:4646"
+
+# =============================================================================
 # Check Traefik Job Status
 # =============================================================================
 
 - name: Check Traefik job status
   ansible.builtin.command:
     cmd: nomad job status {{ traefik_job_name }}
+  environment:
+    NOMAD_ADDR: "{{ nomad_api_addr }}"
   register: traefik_job_status
   changed_when: false
 
@@ -22,10 +32,11 @@
 # =============================================================================
 
 - name: Check Traefik allocation
-  ansible.builtin.command:
-    cmd: nomad alloc status $(nomad job allocs -short {{ traefik_job_name }} | awk 'NR==2{print $1}')
-  args:
-    executable: /bin/bash
+  ansible.builtin.shell: |
+    ALLOC_ID=$(nomad job allocs -short {{ traefik_job_name }} | awk 'NR==2 {print $1}')
+    nomad alloc status "${ALLOC_ID}"
+  environment:
+    NOMAD_ADDR: "{{ nomad_api_addr }}"
   register: traefik_alloc_status
   changed_when: false
 

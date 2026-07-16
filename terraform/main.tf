@@ -4,12 +4,9 @@
 
 resource "libvirt_volume" "ubuntu_base" {
 
-  name = "ubuntu-24.04-base.qcow2"
-
-  pool = var.storage_pool
-
+  name   = "ubuntu-24.04-base.qcow2"
+  pool   = var.storage_pool
   source = var.ubuntu_image_path
-
   format = "qcow2"
 
 }
@@ -38,8 +35,7 @@ module "vm" {
   # --------------------------------------------------------
 
   base_volume_id = libvirt_volume.ubuntu_base.id
-
-  storage_pool = var.storage_pool
+  storage_pool   = var.storage_pool
 
   # --------------------------------------------------------
   # Cloud-Init
@@ -63,5 +59,4 @@ module "vm" {
 
   ssh_username   = var.ssh_username
   ssh_public_key = var.ssh_public_key
-
 }

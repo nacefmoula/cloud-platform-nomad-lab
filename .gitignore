@@ -43,3 +43,5 @@ cloud-init/generated/
 
 *.tmp
 *.swp
+vaultsecrets/
+vaultsecrets.txt

@@ -1,5 +1,13 @@
 ---
 # =============================================================================
+# Nomad API endpoint
+# =============================================================================
+
+- name: Define Nomad API endpoint
+  ansible.builtin.set_fact:
+    nomad_api_addr: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:4646"
+
+# =============================================================================
 # Validate Traefik Nomad job
 # =============================================================================
 
@@ -8,9 +16,13 @@
     cmd: >
       nomad job validate
       {{ playbook_dir }}/../jobs/infrastructure/traefik.nomad.hcl
+  environment:
+    NOMAD_ADDR: "{{ nomad_api_addr }}"
   changed_when: false
 
-
+# =============================================================================
+# Plan Traefik Nomad job
+# =============================================================================
 
 # =============================================================================
 # Plan Traefik Nomad job
@@ -21,12 +33,15 @@
     cmd: >
       nomad job plan
       {{ playbook_dir }}/../jobs/infrastructure/traefik.nomad.hcl
+  environment:
+    NOMAD_ADDR: "{{ nomad_api_addr }}"
   register: traefik_job_plan
   changed_when: false
-
+  failed_when: traefik_job_plan.rc > 1
 - name: Display Traefik plan
   ansible.builtin.debug:
     var: traefik_job_plan.stdout_lines
+
 # =============================================================================
 # Deploy Traefik Nomad job
 # =============================================================================
@@ -36,8 +51,9 @@
     cmd: >
       nomad job run
       {{ playbook_dir }}/../jobs/infrastructure/traefik.nomad.hcl
+  environment:
+    NOMAD_ADDR: "{{ nomad_api_addr }}"
   register: traefik_job
-
   changed_when: >
     "Job registration successful" in traefik_job.stdout
     or
