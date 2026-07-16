@@ -2,87 +2,100 @@
 
 set -euo pipefail
 
-PROJECT_ROOT="/data/cloud-platform"
-TERRAFORM_DIR="${PROJECT_ROOT}/terraform"
+# ==========================================================
+# Cloud Platform
+# Deploy Platform
+# ==========================================================
 
 MANAGEMENT_IP="192.168.10.10"
 MANAGEMENT_USER="ubuntu"
 
-echo
-echo "======================================================="
-echo " Cloud Platform Full Deployment"
-echo "======================================================="
-echo
+SSH_OPTIONS=(
+    -o StrictHostKeyChecking=no
+    -o UserKnownHostsFile=/dev/null
+)
 
-##########################################################
-# Terraform
-##########################################################
+print_step() {
+    echo
+    echo "=========================================================="
+    echo "$1"
+    echo "=========================================================="
+}
 
-echo
-echo "[1/5] Terraform Apply"
-echo
+print_step "Cloud Platform - Deploy Platform"
 
-cd "${TERRAFORM_DIR}"
+###########################################################
+# 1. Verify Management Node Connectivity
+###########################################################
 
-terraform apply -auto-approve
+echo "[1/4] Verifying Management VM..."
 
-##########################################################
-# Bootstrap
-##########################################################
+until ssh "${SSH_OPTIONS[@]}" \
+    -o ConnectTimeout=5 \
+    "${MANAGEMENT_USER}@${MANAGEMENT_IP}" true >/dev/null 2>&1
+do
+    sleep 2
+done
 
-echo
-echo "[2/5] Bootstrap Management"
-echo
+echo "Management VM reachable."
 
-cd "${PROJECT_ROOT}"
+###########################################################
+# 2. Deploy Platform
+###########################################################
 
-./scripts/bootstrap-management.sh
+echo "[2/4] Deploying platform..."
 
-##########################################################
-# Ansible Deployment
-##########################################################
+ssh "${SSH_OPTIONS[@]}" \
+"${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
 
-echo
-echo "[3/5] Deploy Infrastructure"
-echo
-
-ssh "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
-
-cd ~/ansible
-
-ansible-playbook playbooks/site.yml
-
-EOF
-
-##########################################################
-# Validation
-##########################################################
-
-echo
-echo "[4/5] Cluster Validation"
-echo
-
-ssh "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
+set -euo pipefail
 
 cd ~/ansible
 
-ansible-playbook playbooks/cluster_validation.yml
+ansible-playbook \
+    -i inventory/hosts.yml \
+    playbooks/site.yml
 
 EOF
 
-##########################################################
-# Finished
-##########################################################
+###########################################################
+# 3. Validate Platform
+###########################################################
+
+echo "[3/4] Validating platform..."
+
+ssh "${SSH_OPTIONS[@]}" \
+"${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
+
+set -euo pipefail
+
+cd ~/ansible
+
+ansible-playbook \
+    -i inventory/hosts.yml \
+    playbooks/cluster_validation.yml
+
+EOF
+
+###########################################################
+# 4. Deployment Summary
+###########################################################
 
 echo
-echo "[5/5] Deployment Completed"
-echo
-
-echo "======================================================="
+echo "=========================================================="
 echo "Platform successfully deployed."
+echo "=========================================================="
 echo
-echo "Nomad UI     : http://192.168.10.11:4646"
-echo "Consul UI    : http://192.168.10.11:8500"
-echo "Vault UI     : http://192.168.10.11:8200"
+echo "Management"
+echo "  SSH        : ssh ${MANAGEMENT_USER}@${MANAGEMENT_IP}"
 echo
-echo "======================================================="
+echo "HashiCorp Services"
+echo "  Nomad UI   : http://192.168.10.11:4646"
+echo "  Consul UI  : http://192.168.10.11:8500"
+echo "  Vault UI   : http://192.168.10.11:8200"
+echo
+echo "Ingress"
+echo "  Traefik    : http://192.168.10.30"
+echo "  Dashboard  : http://192.168.10.30:8080"
+echo
+echo "=========================================================="
