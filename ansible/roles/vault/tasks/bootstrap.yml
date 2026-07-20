@@ -1,0 +1,28 @@
+---
+# =============================================================================
+# Vault Bootstrap
+# =============================================================================
+
+- name: Bootstrap authentication
+  ansible.builtin.import_tasks: bootstrap-login.yml
+
+- name: Configure KV engine
+  ansible.builtin.import_tasks: bootstrap-kv.yml
+
+- name: Configure authentication methods
+  ansible.builtin.import_tasks: bootstrap-auth.yml
+
+- name: Configure policies
+  ansible.builtin.import_tasks: bootstrap-policies.yml
+
+- name: Configure Nomad integration
+  ansible.builtin.import_tasks: bootstrap-nomad.yml
+
+- name: Create bootstrap environment
+  ansible.builtin.import_tasks: bootstrap-env.yml
+
+- name: Cleanup bootstrap artifacts
+  ansible.builtin.import_tasks: bootstrap-cleanup.yml
+
+- name: Validate bootstrap
+  ansible.builtin.import_tasks: bootstrap-validation.yml

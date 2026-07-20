@@ -1,0 +1,69 @@
+---
+# =============================================================================
+# List policies
+# =============================================================================
+
+- name: List Vault policies
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - policy
+      - list
+      - -format=json
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_policies
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Install Nomad policy
+# =============================================================================
+
+- name: Install Nomad server policy
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - policy
+      - write
+      - nomad-server
+      - "-"
+    stdin: "{{ lookup('file', role_path ~ '/files/policies/nomad-server.hcl') }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+
+# =============================================================================
+# Verify policies
+# =============================================================================
+
+- name: Verify Vault policies
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - policy
+      - list
+      - -format=json
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_policies_verify
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Validate
+# =============================================================================
+
+- name: Assert Nomad policy exists
+  ansible.builtin.assert:
+    that:
+      - "'nomad-server' in (vault_policies_verify.stdout | from_json)"
+    fail_msg: "Nomad policy is missing."
+    success_msg: "Nomad policy successfully installed."

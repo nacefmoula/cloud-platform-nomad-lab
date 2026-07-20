@@ -1,0 +1,28 @@
+---
+# =============================================================================
+# Load Vault bootstrap data
+# =============================================================================
+
+- name: Read Vault bootstrap file
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ vault_bootstrap_file }}"
+  register: vault_bootstrap_raw
+  when: vault_bootstrap is not defined
+  no_log: true
+
+
+# =============================================================================
+# Decode bootstrap data
+# =============================================================================
+
+- name: Decode Vault bootstrap file
+  ansible.builtin.set_fact:
+    vault_bootstrap: >-
+      {{
+        vault_bootstrap_raw.content
+        | b64decode
+        | from_json
+      }}
+  when: vault_bootstrap is not defined
+  no_log: true

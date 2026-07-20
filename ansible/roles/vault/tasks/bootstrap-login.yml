@@ -1,0 +1,57 @@
+---
+# =============================================================================
+# Execute only on the bootstrap node
+# =============================================================================
+
+- name: Execute bootstrap login only on bootstrap node
+  ansible.builtin.meta: end_host
+  when: inventory_hostname != groups['nomad_servers'][0]
+
+
+# =============================================================================
+# Load Vault bootstrap data
+# =============================================================================
+
+- name: Load Vault bootstrap data
+  ansible.builtin.import_tasks: load-bootstrap.yml
+
+
+# =============================================================================
+# Extract root token
+# =============================================================================
+
+- name: Set Vault root token fact
+  ansible.builtin.set_fact:
+    vault_root_token: "{{ vault_bootstrap.root_token }}"
+  no_log: true
+
+
+# =============================================================================
+# Verify Vault authentication
+# =============================================================================
+
+- name: Verify Vault root token
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - token
+      - lookup
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_token_lookup
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Validate authentication
+# =============================================================================
+
+- name: Assert Vault authentication succeeded
+  ansible.builtin.assert:
+    that:
+      - vault_token_lookup.rc == 0
+    fail_msg: "Unable to authenticate to Vault using the bootstrap root token."
+    success_msg: "Vault authentication successful."

@@ -1,0 +1,89 @@
+---
+# =============================================================================
+# Wait until Vault API is reachable
+# =============================================================================
+
+- name: Wait for Vault API
+  ansible.builtin.uri:
+    url: "{{ vault_health_endpoint }}"
+    method: GET
+    status_code:
+      - 200
+      - 429
+      - 472
+      - 473
+      - 501
+      - 503
+    return_content: false
+  register: vault_health
+  retries: "{{ vault_init_retries }}"
+  delay: "{{ vault_init_delay }}"
+  until: vault_health.status is defined
+  changed_when: false
+
+# =============================================================================
+# Check initialization status
+# =============================================================================
+
+- name: Check Vault initialization status
+  ansible.builtin.uri:
+    url: "{{ vault_init_endpoint }}"
+    method: GET
+    return_content: true
+  register: vault_init_status
+  changed_when: false
+
+# =============================================================================
+# Create bootstrap directory
+# =============================================================================
+
+- name: Create Vault bootstrap directory
+  ansible.builtin.file:
+    path: "{{ vault_bootstrap_dir }}"
+    state: directory
+    owner: vault
+    group: vault
+    mode: "0700"
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+# =============================================================================
+# Initialize Vault
+# =============================================================================
+
+- name: Initialize Vault
+  ansible.builtin.command:
+    cmd: vault operator init -format=json
+  register: vault_init_result
+  environment:
+    VAULT_ADDR: "http://127.0.0.1:{{ vault_http_port }}"
+  when:
+    - inventory_hostname == groups['nomad_servers'][0]
+    - not vault_init_status.json.initialized
+  changed_when: true
+  no_log: true
+
+# =============================================================================
+# Save bootstrap information
+# =============================================================================
+
+- name: Save bootstrap information
+  ansible.builtin.copy:
+    content: "{{ vault_init_result.stdout }}"
+    dest: "{{ vault_bootstrap_file }}"
+    owner: vault
+    group: vault
+    mode: "0600"
+  when:
+    - inventory_hostname == groups['nomad_servers'][0]
+    - not vault_init_status.json.initialized
+  no_log: true
+
+# =============================================================================
+# Display initialization state
+# =============================================================================
+
+- name: Display Vault initialization state
+  ansible.builtin.debug:
+    msg: >-
+      Vault initialized:
+      {{ vault_init_status.json.initialized }}

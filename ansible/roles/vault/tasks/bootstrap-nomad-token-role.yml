@@ -1,0 +1,78 @@
+---
+# =============================================================================
+# List Vault token roles
+# =============================================================================
+
+- name: List Vault token roles
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - list
+      - -format=json
+      - auth/token/roles
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_token_roles
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Create Nomad token role
+# =============================================================================
+
+- name: Create Nomad token role
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - write
+      - "auth/token/roles/{{ vault_nomad_token_role }}"
+      - "allowed_policies={{ vault_nomad_policy }}"
+      - orphan=true
+      - renewable=true
+      - "token_period={{ vault_nomad_token_period }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  when: >
+    vault_token_roles.rc != 0 or
+    vault_nomad_token_role not in
+    ((vault_token_roles.stdout | default('[]')) | from_json)
+  register: vault_create_token_role
+  changed_when: vault_create_token_role.rc == 0
+
+
+# =============================================================================
+# Verify token roles
+# =============================================================================
+
+- name: Verify Vault token roles
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - list
+      - -format=json
+      - auth/token/roles
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_token_roles_verify
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Validate
+# =============================================================================
+
+- name: Assert Nomad token role exists
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_token_role in (vault_token_roles_verify.stdout | from_json)
+    fail_msg: Nomad token role is missing.
+    success_msg: Nomad token role successfully created.

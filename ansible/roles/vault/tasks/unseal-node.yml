@@ -1,0 +1,75 @@
+---
+# =============================================================================
+# Check current status
+# =============================================================================
+
+- name: Check Vault status
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8200/v1/sys/health"
+    method: GET
+    return_content: true
+    status_code:
+      - 200
+      - 429
+      - 472
+      - 473
+      - 501
+      - 503
+  delegate_to: "{{ vault_node }}"
+  register: vault_status
+  changed_when: false
+
+# =============================================================================
+# Skip if already unsealed
+# =============================================================================
+
+- name: Vault already unsealed
+  ansible.builtin.debug:
+    msg: "{{ vault_node }} already unsealed."
+  when: not vault_status.json.sealed
+
+# =============================================================================
+# Submit required unseal keys
+# =============================================================================
+- name: Submit unseal keys
+  become: true
+  ansible.builtin.command:
+    cmd: vault operator unseal {{ item }}
+  environment:
+    VAULT_ADDR: "http://127.0.0.1:8200"
+  delegate_to: "{{ vault_node }}"
+  loop: "{{ vault_bootstrap.unseal_keys_b64[:vault_bootstrap.unseal_threshold] }}"
+  register: vault_unseal
+  when: vault_status.json.sealed
+  changed_when: vault_status.json.sealed
+  no_log: true
+
+# =============================================================================
+# Verify
+# =============================================================================
+
+- name: Verify Vault status
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8200/v1/sys/health"
+    method: GET
+    return_content: true
+    status_code:
+      - 200
+      - 429
+      - 472
+      - 473
+  delegate_to: "{{ vault_node }}"
+  register: vault_verify
+  changed_when: false
+  retries: 10
+  delay: 2
+  until:
+    - vault_verify.json.initialized
+    - not vault_verify.json.sealed
+- name: Assert Vault is unsealed
+  ansible.builtin.assert:
+    that:
+      - not vault_verify.json.sealed
+      - vault_verify.json.initialized
+    fail_msg: "Vault on {{ vault_node }} is still sealed."
+    success_msg: "Vault on {{ vault_node }} successfully unsealed."

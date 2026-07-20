@@ -88,3 +88,36 @@ vault_cluster_port: 8201
 # =============================================================================
 
 vault_log_level: "INFO"
+# =============================================================================
+# Bootstrap
+# =============================================================================
+
+vault_bootstrap_dir: /opt/vault/bootstrap
+
+vault_bootstrap_file: "{{ vault_bootstrap_dir }}/bootstrap.json"
+
+vault_init_retries: 30
+vault_init_delay: 2
+
+vault_health_endpoint: "http://127.0.0.1:{{ vault_http_port }}/v1/sys/health"
+vault_init_endpoint: "http://127.0.0.1:{{ vault_http_port }}/v1/sys/init"
+# =============================================================================
+# Nomad Vault integration
+# =============================================================================
+
+vault_nomad_token_role: nomad-cluster
+
+vault_nomad_policy: nomad-server
+
+vault_nomad_token_period: 72h
+# =============================================================================
+# Nomad AppRole
+# =============================================================================
+
+vault_nomad_approle: nomad-cluster
+vault_nomad_policy: nomad-server
+# =============================================================================
+# Nomad bootstrap storage
+# =============================================================================
+
+vault_nomad_bootstrap_secret: "secret/infrastructure/nomad"

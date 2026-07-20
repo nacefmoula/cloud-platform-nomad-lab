@@ -1,0 +1,59 @@
+---
+# =============================================================================
+# Store Nomad bootstrap credentials
+# =============================================================================
+
+- name: Store Nomad bootstrap credentials
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - kv
+      - put
+      - "{{ vault_nomad_bootstrap_secret }}"
+      - "role_name={{ vault_nomad_approle }}"
+      - "policy={{ vault_nomad_policy }}"
+      - "role_id={{ vault_nomad_role_id_value }}"
+      - "secret_id={{ vault_nomad_secret_id_value }}"
+      - "created_at={{ ansible_date_time.iso8601 }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  when: not vault_nomad_secret_exists
+  register: vault_nomad_store
+  changed_when: vault_nomad_store.rc == 0
+  no_log: true
+
+# =============================================================================
+# Read stored Nomad bootstrap credentials
+# =============================================================================
+
+- name: Read Nomad bootstrap credentials
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - kv
+      - get
+      - -format=json
+      - secret/infrastructure/nomad
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_nomad_credentials_verify
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Validate stored credentials
+# =============================================================================
+
+- name: Assert Nomad bootstrap credentials exist
+  ansible.builtin.assert:
+    that:
+      - "(vault_nomad_credentials_verify.stdout | from_json).data.data.role_name == vault_nomad_approle"
+      - "(vault_nomad_credentials_verify.stdout | from_json).data.data.policy == vault_nomad_policy"
+      - "(vault_nomad_credentials_verify.stdout | from_json).data.data.role_id == vault_nomad_role_id_value"
+      - "(vault_nomad_credentials_verify.stdout | from_json).data.data.secret_id == vault_nomad_secret_id_value"
+    fail_msg: Failed to store Nomad bootstrap credentials.
+    success_msg: Nomad bootstrap credentials successfully stored.

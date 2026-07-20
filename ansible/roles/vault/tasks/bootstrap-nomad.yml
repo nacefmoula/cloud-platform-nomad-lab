@@ -1,0 +1,42 @@
+---
+# =============================================================================
+# Nomad Token Role
+# =============================================================================
+
+- name: Configure Nomad token role
+  ansible.builtin.import_tasks: bootstrap-nomad-token-role.yml
+
+# =============================================================================
+# Nomad AppRole
+# =============================================================================
+
+- name: Configure Nomad AppRole
+  ansible.builtin.import_tasks: bootstrap-nomad-approle.yml
+
+# =============================================================================
+# Role ID
+# =============================================================================
+
+- name: Retrieve Nomad Role ID
+  ansible.builtin.import_tasks: bootstrap-nomad-roleid.yml
+
+# =============================================================================
+# Secret ID
+# =============================================================================
+
+- name: Configure Nomad Secret ID
+  ansible.builtin.import_tasks: bootstrap-nomad-secret.yml
+
+# =============================================================================
+# Store credentials
+# =============================================================================
+
+- name: Store Nomad credentials
+  ansible.builtin.import_tasks: bootstrap-nomad-store.yml
+
+# =============================================================================
+# Validation
+# =============================================================================
+
+- name: Validate Nomad Vault integration
+  ansible.builtin.import_tasks: bootstrap-nomad-validation.yml

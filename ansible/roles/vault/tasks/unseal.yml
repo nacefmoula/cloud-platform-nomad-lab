@@ -1,0 +1,27 @@
+---
+# =============================================================================
+# Execute only on the bootstrap node
+# =============================================================================
+
+- name: Execute unseal only on bootstrap node
+  ansible.builtin.meta: end_host
+  when: inventory_hostname != groups['nomad_servers'][0]
+
+
+# =============================================================================
+# Load bootstrap data
+# =============================================================================
+
+- name: Load Vault bootstrap data
+  ansible.builtin.import_tasks: load-bootstrap.yml
+
+
+# =============================================================================
+# Unseal Vault cluster
+# =============================================================================
+
+- name: Unseal Vault servers
+  ansible.builtin.include_tasks: unseal-node.yml
+  loop: "{{ groups['nomad_servers'] }}"
+  loop_control:
+    loop_var: vault_node

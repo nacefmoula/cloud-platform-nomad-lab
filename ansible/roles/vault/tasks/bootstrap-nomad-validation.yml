@@ -1,0 +1,94 @@
+---
+# =============================================================================
+# Read Nomad token role
+# =============================================================================
+
+- name: Read Nomad token role
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - read
+      - -format=json
+      - "auth/token/roles/{{ vault_nomad_token_role }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_token_role_validation
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Read Nomad AppRole
+# =============================================================================
+
+- name: Read Nomad AppRole
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - read
+      - -format=json
+      - "auth/approle/role/{{ vault_nomad_approle }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_approle_validation
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Read bootstrap credentials
+# =============================================================================
+
+- name: Read Nomad bootstrap credentials
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - kv
+      - get
+      - -format=json
+      - "{{ vault_nomad_bootstrap_secret }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_bootstrap_validation
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Read Role ID from Vault
+# =============================================================================
+
+- name: Read current Nomad Role ID
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - read
+      - -field=role_id
+      - "auth/approle/role/{{ vault_nomad_approle }}/role-id"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_role_id_validation
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Validate Nomad bootstrap
+# =============================================================================
+
+- name: Assert Nomad bootstrap integrity
+  ansible.builtin.assert:
+    that:
+      - vault_token_role_validation.rc == 0
+      - vault_approle_validation.rc == 0
+      - vault_bootstrap_validation.rc == 0
+      - vault_role_id_validation.stdout == (vault_bootstrap_validation.stdout | from_json).data.data.role_id
+      - (vault_bootstrap_validation.stdout | from_json).data.data.policy == vault_nomad_policy
+      - (vault_bootstrap_validation.stdout | from_json).data.data.role_name == vault_nomad_approle
+      - ((vault_bootstrap_validation.stdout | from_json).data.data.secret_id | length) > 0
+    fail_msg: Nomad ↔ Vault bootstrap validation failed.
+    success_msg: Nomad ↔ Vault bootstrap successfully validated.

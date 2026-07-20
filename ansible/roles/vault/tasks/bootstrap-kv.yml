@@ -1,0 +1,72 @@
+---
+# =============================================================================
+# Get enabled secrets engines
+# =============================================================================
+
+- name: List enabled secrets engines
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - secrets
+      - list
+      - -format=json
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_secrets
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Enable KV v2
+# =============================================================================
+
+- name: Enable KV v2 secrets engine
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - secrets
+      - enable
+      - -path=secret
+      - kv-v2
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  when: "'secret/' not in (vault_secrets.stdout | from_json)"
+  register: vault_kv_enable
+  changed_when: vault_kv_enable.rc == 0
+
+
+# =============================================================================
+# Verify KV mount
+# =============================================================================
+
+- name: Verify KV v2 mount
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - secrets
+      - list
+      - -format=json
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_secrets_verify
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Validate KV mount
+# =============================================================================
+
+- name: Assert KV v2 is enabled
+  ansible.builtin.assert:
+    that:
+      - "'secret/' in (vault_secrets_verify.stdout | from_json)"
+    fail_msg: "KV v2 secrets engine is not enabled."
+    success_msg: "KV v2 secrets engine successfully enabled."

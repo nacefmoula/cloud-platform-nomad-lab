@@ -1,0 +1,71 @@
+---
+# =============================================================================
+# List authentication methods
+# =============================================================================
+
+- name: List enabled authentication methods
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - auth
+      - list
+      - -format=json
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_auth_methods
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Enable AppRole authentication
+# =============================================================================
+
+- name: Enable AppRole authentication
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - auth
+      - enable
+      - approle
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  when: "'approle/' not in (vault_auth_methods.stdout | from_json)"
+  register: vault_auth_enable
+  changed_when: vault_auth_enable.rc == 0
+
+
+# =============================================================================
+# Verify authentication methods
+# =============================================================================
+
+- name: Verify authentication methods
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - auth
+      - list
+      - -format=json
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_auth_verify
+  changed_when: false
+  no_log: true
+
+
+# =============================================================================
+# Validate AppRole
+# =============================================================================
+
+- name: Assert AppRole authentication is enabled
+  ansible.builtin.assert:
+    that:
+      - "'approle/' in (vault_auth_verify.stdout | from_json)"
+    fail_msg: "AppRole authentication backend is not enabled."
+    success_msg: "AppRole authentication backend successfully enabled."

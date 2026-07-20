@@ -1,0 +1,39 @@
+---
+# =============================================================================
+# Retrieve Nomad AppRole Role ID
+# =============================================================================
+
+- name: Read Nomad AppRole Role ID
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - read
+      - -field=role_id
+      - "auth/approle/role/{{ vault_nomad_approle }}/role-id"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_nomad_role_id
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Store Role ID
+# =============================================================================
+
+- name: Store Nomad Role ID
+  ansible.builtin.set_fact:
+    vault_nomad_role_id_value: "{{ vault_nomad_role_id.stdout }}"
+  no_log: true
+
+# =============================================================================
+# Validate Role ID
+# =============================================================================
+
+- name: Assert Nomad Role ID was retrieved
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_role_id_value | length > 0
+    fail_msg: Failed to retrieve Nomad AppRole Role ID.
+    success_msg: Nomad AppRole Role ID successfully retrieved.

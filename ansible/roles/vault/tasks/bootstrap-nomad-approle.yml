@@ -1,0 +1,72 @@
+---
+# =============================================================================
+# List AppRoles
+# =============================================================================
+
+- name: List Vault AppRoles
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - list
+      - -format=json
+      - auth/approle/role
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_approles
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+# =============================================================================
+# Create Nomad AppRole
+# =============================================================================
+
+- name: Create Nomad AppRole
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - write
+      - "auth/approle/role/{{ vault_nomad_approle }}"
+      - "token_policies={{ vault_nomad_policy }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  when: >
+    vault_approles.rc != 0 or
+    vault_nomad_approle not in
+    ((vault_approles.stdout | default('[]')) | from_json)
+  register: vault_create_approle
+  changed_when: vault_create_approle.rc == 0
+
+# =============================================================================
+# Verify AppRoles
+# =============================================================================
+
+- name: Verify Vault AppRoles
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - list
+      - -format=json
+      - auth/approle/role
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_root_token }}"
+  register: vault_approles_verify
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Validation
+# =============================================================================
+
+- name: Assert Nomad AppRole exists
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_approle in (vault_approles_verify.stdout | from_json)
+    fail_msg: Nomad AppRole is missing.
+    success_msg: Nomad AppRole successfully created.
