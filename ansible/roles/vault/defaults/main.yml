@@ -107,8 +107,6 @@ vault_init_endpoint: "http://127.0.0.1:{{ vault_http_port }}/v1/sys/init"
 
 vault_nomad_token_role: nomad-cluster
 
-vault_nomad_policy: nomad-server
-
 vault_nomad_token_period: 72h
 # =============================================================================
 # Nomad AppRole

@@ -1,0 +1,8 @@
+---
+# =============================================================================
+# Deploy Nomad AppRole bootstrap file
+# =============================================================================
+
+- name: Placeholder
+  ansible.builtin.debug:
+    msg: "Nomad Vault bootstrap will be implemented after Vault exports the credentials."

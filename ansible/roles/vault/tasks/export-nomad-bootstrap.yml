@@ -1,0 +1,67 @@
+---
+# =============================================================================
+# Load Vault bootstrap information
+# =============================================================================
+
+- name: Load Vault bootstrap information
+  ansible.builtin.import_tasks: load-bootstrap.yml
+
+# =============================================================================
+# Read Nomad bootstrap credentials
+# =============================================================================
+
+- name: Read Nomad bootstrap credentials
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - kv
+      - get
+      - -format=json
+      - "{{ vault_nomad_bootstrap_secret }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_bootstrap.root_token }}"
+  register: vault_nomad_bootstrap_secret
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Validate Vault KV read
+# =============================================================================
+
+- name: Assert Nomad bootstrap credentials were read
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_bootstrap_secret.rc == 0
+      - vault_nomad_bootstrap_secret.stdout | length > 0
+    fail_msg: >
+      Failed to read Nomad bootstrap credentials from Vault.
+    success_msg: >
+      Nomad bootstrap credentials successfully read from Vault.
+
+# =============================================================================
+# Extract AppRole credentials
+# =============================================================================
+
+- name: Extract Nomad AppRole credentials
+  ansible.builtin.set_fact:
+    vault_nomad_role_id: >-
+      {{ (vault_nomad_bootstrap_secret.stdout | from_json).data.data.role_id }}
+    vault_nomad_secret_id: >-
+      {{ (vault_nomad_bootstrap_secret.stdout | from_json).data.data.secret_id }}
+  no_log: true
+
+# =============================================================================
+# Validate AppRole credentials
+# =============================================================================
+
+- name: Assert Nomad AppRole credentials loaded
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_role_id | length > 0
+      - vault_nomad_secret_id | length > 0
+    fail_msg: >
+      Failed to load Nomad AppRole credentials.
+    success_msg: >
+      Nomad AppRole credentials loaded successfully.

@@ -89,3 +89,12 @@ nomad_docker_driver: true
 nomad_alloc_dir: /var/lib/alloc_mounts
 
 nomad_plugin_dir: /var/lib/nomad/plugins
+# =============================================================================
+# Vault integration
+# =============================================================================
+
+nomad_vault_enabled: true
+
+nomad_vault_address: "http://127.0.0.1:8200"
+
+nomad_vault_create_from_role: "{{ vault_nomad_token_role }}"

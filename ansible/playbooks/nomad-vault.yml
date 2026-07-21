@@ -1,0 +1,30 @@
+---
+- name: Configure Nomad ↔ Vault integration
+  hosts: nomad_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - import_role:
+        name: vault
+        tasks_from: export-nomad-bootstrap
+
+    - import_role:
+        name: nomad
+        tasks_from: vault-bootstrap
+
+    - import_role:
+        name: nomad
+        tasks_from: vault-token
+
+    - import_role:
+        name: nomad
+        tasks_from: config
+
+    - import_role:
+        name: nomad
+        tasks_from: service
+
+    - import_role:
+        name: nomad
+        tasks_from: validation
