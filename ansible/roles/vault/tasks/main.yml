@@ -1,71 +1,42 @@
 ---
-# =============================================================================
-# Vault user
-# =============================================================================
-
 - name: Create Vault user and directories
   ansible.builtin.import_tasks: user.yml
-
-
-# =============================================================================
-# Vault installation
-# =============================================================================
 
 - name: Install Vault
   ansible.builtin.import_tasks: install.yml
 
-
-# =============================================================================
-# Vault configuration
-# =============================================================================
-
 - name: Configure Vault
   ansible.builtin.import_tasks: config.yml
-
-
-# =============================================================================
-# Vault service
-# =============================================================================
 
 - name: Configure Vault service
   ansible.builtin.import_tasks: service.yml
 
-
-# =============================================================================
-# Apply pending Vault service changes before initialization
-# =============================================================================
-
 - name: Apply pending Vault service changes
   ansible.builtin.meta: flush_handlers
-
-
-# =============================================================================
-# Vault initialization
-# =============================================================================
 
 - name: Initialize Vault
   ansible.builtin.import_tasks: initialize.yml
 
-
-# =============================================================================
-# Vault unseal
-# =============================================================================
-
 - name: Unseal Vault
   ansible.builtin.import_tasks: unseal.yml
-
-
-# =============================================================================
-# Vault bootstrap
-# =============================================================================
 
 - name: Bootstrap Vault
   ansible.builtin.import_tasks: bootstrap.yml
 
+# =============================================================================
+# Workload Identity JWT Configuration (Coexistence temporaire avec AppRole)
+# =============================================================================
+- name: Configure Vault JWT Auth Backend
+  ansible.builtin.import_tasks: jwt-auth.yml
+
+- name: Configure Vault JWT ACL Policies
+  ansible.builtin.import_tasks: jwt-policies.yml
+
+- name: Configure Vault JWT Roles
+  ansible.builtin.import_tasks: jwt-roles.yml
 
 # =============================================================================
 # Validation
 # =============================================================================
-
 - name: Validate Vault
   ansible.builtin.import_tasks: validation.yml

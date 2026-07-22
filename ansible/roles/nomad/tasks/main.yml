@@ -1,29 +1,15 @@
 ---
+- name: Install Nomad
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure Nomad Agent
+  ansible.builtin.import_tasks: config.yml
+
 # =============================================================================
-# Nomad Role Task Orchestrator
+# Workload Identity Configuration (Nomad Agent Restart & Leader Check)
 # =============================================================================
+- name: Configure Workload Identity (Vault Integration)
+  ansible.builtin.import_tasks: workload-identity.yml
 
-- import_tasks: user.yml
-  tags:
-    - nomad
-    - user
-
-- import_tasks: install.yml
-  tags:
-    - nomad
-    - install
-
-- import_tasks: service.yml
-  tags:
-    - nomad
-    - service
-
-- import_tasks: config.yml
-  tags:
-    - nomad
-    - config
-
-- import_tasks: validation.yml
-  tags:
-    - nomad
-    - validation
+- name: Validate Nomad Cluster & Leader
+  ansible.builtin.import_tasks: validation.yml
