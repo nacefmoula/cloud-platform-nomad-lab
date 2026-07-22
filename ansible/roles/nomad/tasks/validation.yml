@@ -1,6 +1,6 @@
 ---
 # =============================================================================
-# Check Nomad version
+# Check Nomad version and status
 # =============================================================================
 
 - name: Check Nomad version
@@ -9,21 +9,26 @@
   register: nomad_version
   changed_when: false
 
-
-# =============================================================================
-# Check Nomad service
-# =============================================================================
-
 - name: Check Nomad service status
   ansible.builtin.command:
     cmd: systemctl is-active nomad
   register: nomad_service
+  until: nomad_service.stdout == "active"
+  retries: 30
+  delay: 3
   changed_when: false
 
-
-# =============================================================================
-# Display validation
-# =============================================================================
+- name: Wait for Nomad Server Raft Leader
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:4646/v1/status/leader"
+    method: GET
+    return_content: true
+  register: nomad_leader
+  until: nomad_leader.status == 200 and (nomad_leader.content | trim | length) > 0
+  retries: 30
+  delay: 3
+  when: inventory_hostname in groups['nomad_servers']
+  changed_when: false
 
 - name: Display Nomad validation
   ansible.builtin.debug:
@@ -31,3 +36,21 @@
       - "Host: {{ inventory_hostname }}"
       - "{{ nomad_version.stdout_lines[0] }}"
       - "Service: {{ nomad_service.stdout }}"
+
+- name: Verify Nomad ↔ Vault integration status
+  ansible.builtin.command:
+    cmd: nomad vault status
+  environment:
+    NOMAD_ADDR: "http://127.0.0.1:4646"
+  register: nomad_vault_status
+  changed_when: false
+  failed_when: false
+  when: inventory_hostname in groups['nomad_servers']
+
+- name: Display Nomad Vault status
+  ansible.builtin.debug:
+    msg: "{{ nomad_vault_status.stdout_lines }}"
+  when:
+    - inventory_hostname in groups['nomad_servers']
+    - nomad_vault_status is defined
+    - nomad_vault_status.rc == 0

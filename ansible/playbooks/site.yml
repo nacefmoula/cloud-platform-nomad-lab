@@ -17,6 +17,8 @@
 
 - import_playbook: vault.yml
 
+- import_playbook: nomad-vault.yml  # <-- AJOUTER CETTE LIGNE
+
 # =============================================================================
 # Management tools
 # =============================================================================

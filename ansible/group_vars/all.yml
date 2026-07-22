@@ -6,11 +6,16 @@
 nomad_api_endpoint: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:{{ nomad_http_port }}"
 
 # =============================================================================
+# Vault Integration Address (Overrides default 127.0.0.1 for the entire cluster)
+# =============================================================================
+
+nomad_vault_address: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:8200"
+
+# =============================================================================
 # Cluster Validation
 # =============================================================================
 
 cluster_validation_expected_services:
-
   - consul
   - nomad
   - vault

@@ -1,13 +1,23 @@
 ---
 # =============================================================================
-# Deploy Nomad configuration
+# Deploy Nomad Configuration
 # =============================================================================
+
 - name: Debug Nomad variables
   ansible.builtin.debug:
     msg:
       - "host={{ inventory_hostname }}"
       - "nomad_node_class={{ nomad_node_class }}"
       - "group_names={{ group_names }}"
+
+- name: Ensure stale drop-in files are absent from config directory
+  ansible.builtin.file:
+    path: "{{ nomad_config_dir }}/{{ item }}"
+    state: absent
+  loop:
+    - vault.hcl
+    - vault-approle.json
+
 - name: Deploy Nomad configuration
   ansible.builtin.template:
     src: nomad.hcl.j2
