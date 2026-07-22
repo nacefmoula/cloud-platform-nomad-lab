@@ -1,0 +1,12 @@
+{
+  "role_type": "jwt",
+  "bound_audiences": ["{{ item.audience | default(vault_jwt_audience) }}"],
+  "user_claim": "{{ vault_jwt_user_claim }}",
+  "bound_claims_type": "glob",
+  "bound_claims": {
+    "{{ vault_jwt_user_claim }}": "*"
+  },
+  "token_policies": {{ item.policies | to_json }},
+  "token_type": "service",
+  "token_ttl": "{{ item.ttl | default('1h') }}"
+}

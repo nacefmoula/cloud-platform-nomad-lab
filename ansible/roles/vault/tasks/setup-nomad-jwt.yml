@@ -1,0 +1,82 @@
+---
+# =============================================================================
+# Configure Vault JWT Auth Backend for Nomad 1.10.2 Workload Identity
+# =============================================================================
+
+- name: Enable JWT auth engine in Vault at jwt-nomad
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/sys/auth/jwt-nomad"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      type: "jwt"
+      description: "JWT Auth Engine for Nomad Workload Identity"
+    status_code: [200, 204, 400]
+  register: vault_jwt_enable
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+- name: Configure JWT Auth Engine with Nomad JWKS endpoint
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/jwt-nomad/config"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      jwks_url: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:4646/.well-known/jwks.json"
+    status_code: [200, 204]
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+- name: Create app-readonly Vault Policy
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/sys/policies/acl/app-readonly"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      policy: |
+        path "secret/data/app/*" {
+          capabilities = ["read"]
+        }
+        path "secret/data/infrastructure/*" {
+          capabilities = ["read"]
+        }
+    status_code: [200, 204]
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+- name: Create JWT Role 'nomad-workloads'
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/jwt-nomad/role/nomad-workloads"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      role_type: "jwt"
+      bound_audiences: ["vault.io"]
+      user_claim: "nomad_job_id"
+      token_policies: ["app-readonly"]
+      token_type: "service"
+      token_ttl: "1h"
+    status_code: [200, 204]
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+- name: Create default JWT Role fallback
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/jwt-nomad/role/default"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      role_type: "jwt"
+      bound_audiences: ["vault.io"]
+      user_claim: "nomad_job_id"
+      token_policies: ["app-readonly"]
+      token_type: "service"
+      token_ttl: "1h"
+    status_code: [200, 204]
+  when: inventory_hostname == groups['nomad_servers'][0]

@@ -205,7 +205,6 @@ ansible/
         user.yml
         validation.yml
         vault-bootstrap.yml
-        vault-load-bootstrap.yml
         vault-token.yml
       templates/
         nomad.hcl.j2
@@ -253,6 +252,7 @@ ansible/
         bootstrap-validation.yml
         bootstrap.yml
         config.yml
+        export-nomad-bootstrap.yml
         initialize.yml
         install.yml
         load-bootstrap.yml
@@ -304,157 +304,6 @@ terraform/
 
 <files>
 This section contains the contents of the repository's files.
-
-<file path="ansible/playbooks/nomad-vault.yml">
----
-# =============================================================================
-# Prepare Nomad Vault bootstrap credentials
-# =============================================================================
-
-- name: Prepare Nomad Vault credentials
-  hosts: nomad_servers
-  become: true
-  gather_facts: false
-
-  tasks:
-    - import_role:
-        name: vault
-        tasks_from: export-nomad-bootstrap
-
-# =============================================================================
-# Configure Nomad Vault integration
-# =============================================================================
-
-- name: Configure Nomad Vault integration
-  hosts: nomad_servers
-  become: true
-  gather_facts: false
-
-  tasks:
-    - import_role:
-        name: nomad
-        tasks_from: vault-bootstrap
-
-    - import_role:
-        name: nomad
-        tasks_from: vault-token
-
-    - import_role:
-        name: nomad
-        tasks_from: config
-
-    - import_role:
-        name: nomad
-        tasks_from: service
-
-    - import_role:
-        name: nomad
-        tasks_from: validation
-</file>
-
-<file path="ansible/roles/nomad/tasks/vault-bootstrap.yml">
----
-# =============================================================================
-# Load Vault bootstrap information
-# =============================================================================
-
-- name: Load Vault bootstrap information
-  ansible.builtin.import_tasks: vault-load-bootstrap.yml
-# =============================================================================
-# Read Nomad bootstrap credentials
-# =============================================================================
-
-- name: Read Nomad bootstrap credentials
-  become: true
-  ansible.builtin.command:
-    argv:
-      - vault
-      - kv
-      - get
-      - -format=json
-      - "{{ vault_nomad_bootstrap_secret }}"
-  environment:
-    VAULT_ADDR: "{{ vault_api_addr }}"
-    VAULT_TOKEN: "{{ vault_bootstrap.root_token }}"
-  register: vault_nomad_bootstrap_secret
-  changed_when: false
-
-# =============================================================================
-# Extract AppRole credentials
-# =============================================================================
-
-- name: Extract Nomad AppRole credentials
-  ansible.builtin.set_fact:
-    vault_nomad_role_id: >-
-      {{ (vault_nomad_bootstrap.stdout | from_json).data.data.role_id }}
-    vault_nomad_secret_id: >-
-      {{ (vault_nomad_bootstrap.stdout | from_json).data.data.secret_id }}
-  no_log: true
-
-# =============================================================================
-# Validate AppRole credentials
-# =============================================================================
-
-- name: Assert Nomad AppRole credentials loaded
-  ansible.builtin.assert:
-    that:
-      - vault_nomad_role_id | length > 0
-      - vault_nomad_secret_id | length > 0
-    fail_msg: >
-      Failed to load Nomad AppRole credentials from Vault.
-    success_msg: >
-      Nomad AppRole credentials loaded successfully.
-
-- name: Assert Nomad bootstrap credentials were read
-  ansible.builtin.assert:
-    that:
-      - vault_nomad_bootstrap.rc == 0
-      - vault_nomad_bootstrap.stdout | length > 0
-    fail_msg: >
-      Failed to read Nomad bootstrap credentials from Vault.
-    success_msg: >
-      Nomad bootstrap credentials successfully read from Vault.
-</file>
-
-<file path="ansible/roles/nomad/tasks/vault-load-bootstrap.yml">
----
-# =============================================================================
-# Load Vault bootstrap information
-# =============================================================================
-
-- name: Read Vault bootstrap file
-  become: true
-  ansible.builtin.slurp:
-    src: /opt/vault/bootstrap/bootstrap.json
-  register: vault_bootstrap_file
-  no_log: true
-
-- name: Decode Vault bootstrap file
-  ansible.builtin.set_fact:
-    vault_bootstrap: "{{ vault_bootstrap_file.content | b64decode | from_json }}"
-  no_log: true
-
-- name: Assert Vault bootstrap information loaded
-  ansible.builtin.assert:
-    that:
-      - vault_bootstrap.root_token is defined
-      - vault_bootstrap.root_token | length > 0
-    fail_msg: >
-      Failed to load Vault bootstrap information.
-    success_msg: >
-      Vault bootstrap information loaded successfully.
-</file>
-
-<file path="ansible/roles/nomad/tasks/vault-token.yml">
-
-</file>
-
-<file path="ansible/roles/nomad/templates/vault-approle.json.j2">
-{
-  "role_id": "{{ vault_nomad_role_id_value }}",
-  "secret_id": "{{ vault_nomad_secret_id_value }}"
-}
-</file>
 
 <file path="ansible/archive/cluster_validation_v1/defaults/main.yml">
 ---
@@ -1659,6 +1508,39 @@ job "hello-world" {
 
   roles:
     - consul
+</file>
+
+<file path="ansible/playbooks/nomad-vault.yml">
+---
+- name: Configure Nomad ↔ Vault integration
+  hosts: nomad_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - import_role:
+        name: vault
+        tasks_from: export-nomad-bootstrap
+
+    - import_role:
+        name: nomad
+        tasks_from: vault-bootstrap
+
+    - import_role:
+        name: nomad
+        tasks_from: vault-token
+
+    - import_role:
+        name: nomad
+        tasks_from: config
+
+    - import_role:
+        name: nomad
+        tasks_from: service
+
+    - import_role:
+        name: nomad
+        tasks_from: validation
 </file>
 
 <file path="ansible/roles/cli/handlers/main.yml">
@@ -3381,6 +3263,28 @@ hashicorp_install_dir: "/usr/local/bin"
 
 </file>
 
+<file path="ansible/roles/nomad/tasks/vault-bootstrap.yml">
+---
+# =============================================================================
+# Deploy Nomad AppRole bootstrap file
+# =============================================================================
+
+- name: Placeholder
+  ansible.builtin.debug:
+    msg: "Nomad Vault bootstrap will be implemented after Vault exports the credentials."
+</file>
+
+<file path="ansible/roles/nomad/tasks/vault-token.yml">
+
+</file>
+
+<file path="ansible/roles/nomad/templates/vault-approle.json.j2">
+{
+  "role_id": "{{ vault_nomad_role_id_value }}",
+  "secret_id": "{{ vault_nomad_secret_id_value }}"
+}
+</file>
+
 <file path="ansible/roles/nomad/vars/main.yml">
 
 </file>
@@ -4530,6 +4434,76 @@ path "auth/token/lookup-self" {
     group: "{{ vault_group }}"
     mode: "0640"
   notify: Restart Vault
+</file>
+
+<file path="ansible/roles/vault/tasks/export-nomad-bootstrap.yml">
+---
+# =============================================================================
+# Load Vault bootstrap information
+# =============================================================================
+
+- name: Load Vault bootstrap information
+  ansible.builtin.import_tasks: load-bootstrap.yml
+
+# =============================================================================
+# Read Nomad bootstrap credentials
+# =============================================================================
+
+- name: Read Nomad bootstrap credentials
+  become: true
+  ansible.builtin.command:
+    argv:
+      - vault
+      - kv
+      - get
+      - -format=json
+      - "{{ vault_nomad_bootstrap_secret }}"
+  environment:
+    VAULT_ADDR: "{{ vault_api_addr }}"
+    VAULT_TOKEN: "{{ vault_bootstrap.root_token }}"
+  register: vault_nomad_bootstrap_secret
+  changed_when: false
+  no_log: true
+
+# =============================================================================
+# Validate Vault KV read
+# =============================================================================
+
+- name: Assert Nomad bootstrap credentials were read
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_bootstrap_secret.rc == 0
+      - vault_nomad_bootstrap_secret.stdout | length > 0
+    fail_msg: >
+      Failed to read Nomad bootstrap credentials from Vault.
+    success_msg: >
+      Nomad bootstrap credentials successfully read from Vault.
+
+# =============================================================================
+# Extract AppRole credentials
+# =============================================================================
+
+- name: Extract Nomad AppRole credentials
+  ansible.builtin.set_fact:
+    vault_nomad_role_id: >-
+      {{ (vault_nomad_bootstrap_secret.stdout | from_json).data.data.role_id }}
+    vault_nomad_secret_id: >-
+      {{ (vault_nomad_bootstrap_secret.stdout | from_json).data.data.secret_id }}
+  no_log: true
+
+# =============================================================================
+# Validate AppRole credentials
+# =============================================================================
+
+- name: Assert Nomad AppRole credentials loaded
+  ansible.builtin.assert:
+    that:
+      - vault_nomad_role_id | length > 0
+      - vault_nomad_secret_id | length > 0
+    fail_msg: >
+      Failed to load Nomad AppRole credentials.
+    success_msg: >
+      Nomad AppRole credentials loaded successfully.
 </file>
 
 <file path="ansible/roles/vault/tasks/initialize.yml">
@@ -6658,109 +6632,6 @@ docker_socket: /var/run/docker.sock
   loop: "{{ docker_users }}"
 </file>
 
-<file path="ansible/roles/nomad/defaults/main.yml">
----
-# =============================================================================
-# Nomad version
-# =============================================================================
-
-nomad_version: "1.10.2"
-
-nomad_arch: "linux_amd64"
-
-nomad_archive: "nomad_{{ nomad_version }}_{{ nomad_arch }}.zip"
-
-
-# =============================================================================
-# Artifact repository
-# =============================================================================
-
-nomad_artifact_dir: "/opt/artifacts/nomad"
-
-nomad_local_archive: "{{ nomad_artifact_dir }}/{{ nomad_archive }}"
-
-
-# =============================================================================
-# User
-# =============================================================================
-
-nomad_user: nomad
-
-nomad_group: nomad
-
-
-# =============================================================================
-# Directories
-# =============================================================================
-
-nomad_bin_dir: /usr/local/bin
-
-nomad_config_dir: /etc/nomad.d
-
-nomad_data_dir: /var/lib/nomad
-
-nomad_log_dir: /var/log/nomad
-
-
-# =============================================================================
-# Cluster
-# =============================================================================
-
-nomad_region: global
-
-nomad_datacenter: dc1
-
-nomad_bootstrap_expect: 3
-
-nomad_log_level: INFO
-
-
-# =============================================================================
-# Network
-# =============================================================================
-
-nomad_bind_interface: ens4
-
-nomad_client_addr: "0.0.0.0"
-
-
-# =============================================================================
-# Ports
-# =============================================================================
-
-nomad_http_port: 4646
-
-nomad_rpc_port: 4647
-
-nomad_serf_port: 4648
-
-
-# =============================================================================
-# Consul Integration
-# =============================================================================
-
-nomad_consul_address: "127.0.0.1:8500"
-
-
-# =============================================================================
-# Docker
-# =============================================================================
-
-nomad_docker_driver: true
-nomad_alloc_dir: /var/lib/alloc_mounts
-
-nomad_plugin_dir: /var/lib/nomad/plugins
-# =============================================================================
-# Vault integration
-# =============================================================================
-
-nomad_vault_enabled: true
-
-nomad_vault_address: "http://127.0.0.1:8200"
-
-nomad_vault_create_from_role: "{{ vault_nomad_token_role }}"
-</file>
-
 <file path="ansible/roles/nomad/tasks/install.yml">
 ---
 # =============================================================================
@@ -7098,6 +6969,14 @@ nomad_vault_create_from_role: "{{ vault_nomad_token_role }}"
 
 - name: Configure Vault service
   ansible.builtin.import_tasks: service.yml
+
+
+# =============================================================================
+# Apply pending Vault service changes before initialization
+# =============================================================================
+
+- name: Apply pending Vault service changes
+  ansible.builtin.meta: flush_handlers
 
 
 # =============================================================================
@@ -7825,8 +7704,6 @@ variable "application_network" {
 
 - import_playbook: vault.yml
 
-- import_playbook: nomad-vault.yml
-
 # =============================================================================
 # Management tools
 # =============================================================================
@@ -7921,6 +7798,109 @@ cli_artifacts_dir: "/opt/artifacts"
       - "SSH         : {{ ssh_status.stdout }}"
       - "QEMU Agent  : {{ qga_status.stdout }}"
       - "=================================================="
+</file>
+
+<file path="ansible/roles/nomad/defaults/main.yml">
+---
+# =============================================================================
+# Nomad version
+# =============================================================================
+
+nomad_version: "1.10.2"
+
+nomad_arch: "linux_amd64"
+
+nomad_archive: "nomad_{{ nomad_version }}_{{ nomad_arch }}.zip"
+
+
+# =============================================================================
+# Artifact repository
+# =============================================================================
+
+nomad_artifact_dir: "/opt/artifacts/nomad"
+
+nomad_local_archive: "{{ nomad_artifact_dir }}/{{ nomad_archive }}"
+
+
+# =============================================================================
+# User
+# =============================================================================
+
+nomad_user: nomad
+
+nomad_group: nomad
+
+
+# =============================================================================
+# Directories
+# =============================================================================
+
+nomad_bin_dir: /usr/local/bin
+
+nomad_config_dir: /etc/nomad.d
+
+nomad_data_dir: /var/lib/nomad
+
+nomad_log_dir: /var/log/nomad
+
+
+# =============================================================================
+# Cluster
+# =============================================================================
+
+nomad_region: global
+
+nomad_datacenter: dc1
+
+nomad_bootstrap_expect: 3
+
+nomad_log_level: INFO
+
+
+# =============================================================================
+# Network
+# =============================================================================
+
+nomad_bind_interface: ens4
+
+nomad_client_addr: "0.0.0.0"
+
+
+# =============================================================================
+# Ports
+# =============================================================================
+
+nomad_http_port: 4646
+
+nomad_rpc_port: 4647
+
+nomad_serf_port: 4648
+
+
+# =============================================================================
+# Consul Integration
+# =============================================================================
+
+nomad_consul_address: "127.0.0.1:8500"
+
+
+# =============================================================================
+# Docker
+# =============================================================================
+
+nomad_docker_driver: true
+nomad_alloc_dir: /var/lib/alloc_mounts
+
+nomad_plugin_dir: /var/lib/nomad/plugins
+# =============================================================================
+# Vault integration
+# =============================================================================
+
+nomad_vault_enabled: true
+
+nomad_vault_address: "http://127.0.0.1:8200"
+
+nomad_vault_create_from_role: "{{ vault_nomad_token_role }}"
 </file>
 
 <file path="ansible/roles/nomad/handlers/main.yml">
@@ -8238,8 +8218,6 @@ vault_init_endpoint: "http://127.0.0.1:{{ vault_http_port }}/v1/sys/init"
 # =============================================================================
 
 vault_nomad_token_role: nomad-cluster
-
-vault_nomad_policy: nomad-server
 
 vault_nomad_token_period: 72h
 # =============================================================================
