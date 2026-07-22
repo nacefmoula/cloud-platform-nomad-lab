@@ -1,0 +1,33 @@
+---
+# =============================================================================
+# Generate Nomad Vault Token via AppRole Login & Deploy Config
+# =============================================================================
+
+- name: Authenticate Nomad to Vault using AppRole
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/approle/login"
+    method: POST
+    body_format: json
+    body:
+      role_id: "{{ vault_nomad_role_id }}"
+      secret_id: "{{ vault_nomad_secret_id }}"
+    status_code: 200
+  register: vault_approle_login
+  no_log: true
+
+- name: Extract Nomad Vault Token
+  ansible.builtin.set_fact:
+    nomad_vault_token: "{{ vault_approle_login.json.auth.client_token }}"
+  no_log: true
+
+- name: Deploy Nomad Vault integration drop-in config
+  ansible.builtin.template:
+    src: vault.hcl.j2
+    dest: "{{ nomad_config_dir }}/vault.hcl"
+    owner: "{{ nomad_user }}"
+    group: "{{ nomad_group }}"
+    mode: "0600"
+  notify: Restart Nomad
+
+- name: Apply pending handlers immediately
+  ansible.builtin.meta: flush_handlers

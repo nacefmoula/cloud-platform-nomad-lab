@@ -20,10 +20,10 @@
   no_log: true
 
 # =============================================================================
-# Create Nomad AppRole
+# Create or Update Nomad AppRole with Periodic Tokens
 # =============================================================================
 
-- name: Create Nomad AppRole
+- name: Create or update Nomad AppRole
   become: true
   ansible.builtin.command:
     argv:
@@ -31,13 +31,10 @@
       - write
       - "auth/approle/role/{{ vault_nomad_approle }}"
       - "token_policies={{ vault_nomad_policy }}"
+      - "token_period={{ vault_nomad_token_period | default('72h') }}"
   environment:
     VAULT_ADDR: "{{ vault_api_addr }}"
     VAULT_TOKEN: "{{ vault_root_token }}"
-  when: >
-    vault_approles.rc != 0 or
-    vault_nomad_approle not in
-    ((vault_approles.stdout | default('[]')) | from_json)
   register: vault_create_approle
   changed_when: vault_create_approle.rc == 0
 

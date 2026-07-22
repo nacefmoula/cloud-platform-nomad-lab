@@ -1,4 +1,8 @@
 ---
+# =============================================================================
+# Nomad Role Task Orchestrator
+# =============================================================================
+
 - import_tasks: user.yml
   tags:
     - nomad
@@ -9,15 +13,15 @@
     - nomad
     - install
 
-- import_tasks: config.yml
-  tags:
-    - nomad
-    - config
-
 - import_tasks: service.yml
   tags:
     - nomad
     - service
+
+- import_tasks: config.yml
+  tags:
+    - nomad
+    - config
 
 - import_tasks: validation.yml
   tags:

@@ -1,30 +1,41 @@
 ---
 - name: Configure Nomad ↔ Vault integration
-  hosts: nomad_servers
+  hosts: cluster
   become: true
   gather_facts: false
 
   tasks:
-    - import_role:
+    # --- 1. Tâches réservées aux Serveurs Nomad ---
+    - name: Export Vault bootstrap data
+      import_role:
         name: vault
         tasks_from: export-nomad-bootstrap
+      when: inventory_hostname in groups['nomad_servers']
 
-    - import_role:
+    - name: Deploy Vault AppRole files
+      import_role:
         name: nomad
         tasks_from: vault-bootstrap
+      when: inventory_hostname in groups['nomad_servers']
 
-    - import_role:
+    - name: Authenticate Nomad Servers to Vault
+      import_role:
         name: nomad
         tasks_from: vault-token
+      when: inventory_hostname in groups['nomad_servers']
 
-    - import_role:
+    # --- 2. Tâche pour les Nœuds Clients (client1, client2, edge) ---
+    - name: Deploy Vault client configuration
+      import_role:
         name: nomad
-        tasks_from: config
+        tasks_from: vault-client
+      when: inventory_hostname not in groups['nomad_servers']
 
-    - import_role:
-        name: nomad
-        tasks_from: service
+    - name: Apply pending handlers
+      ansible.builtin.meta: flush_handlers
 
-    - import_role:
+    # --- 3. Validation globale ---
+    - name: Validate Nomad status
+      import_role:
         name: nomad
         tasks_from: validation

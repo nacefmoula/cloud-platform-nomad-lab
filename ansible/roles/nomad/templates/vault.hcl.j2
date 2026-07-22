@@ -1,0 +1,14 @@
+# =============================================================================
+# Vault Integration (Servers & Clients)
+# =============================================================================
+
+vault {
+  enabled = true
+  address = "{{ nomad_vault_address }}"
+
+{% if inventory_hostname in groups['nomad_servers'] %}
+  task_token_ttl   = "72h"
+  create_from_role = "nomad-cluster"
+  token            = "{{ nomad_vault_token }}"
+{% endif %}
+}

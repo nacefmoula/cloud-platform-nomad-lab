@@ -7,6 +7,21 @@
   ansible.builtin.set_fact:
     nomad_api_addr: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:4646"
 
+- name: Wait for Nomad API and Leader election
+  ansible.builtin.uri:
+    url: "{{ nomad_api_addr }}/v1/status/leader"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: nomad_leader_check
+  until: 
+    - nomad_leader_check.status is defined
+    - nomad_leader_check.status == 200
+    - nomad_leader_check.content is defined
+    - (nomad_leader_check.content | trim | length) > 0
+  retries: 30
+  delay: 3
+
 # =============================================================================
 # Validate Traefik Nomad job
 # =============================================================================
@@ -24,10 +39,6 @@
 # Plan Traefik Nomad job
 # =============================================================================
 
-# =============================================================================
-# Plan Traefik Nomad job
-# =============================================================================
-
 - name: Plan Traefik Nomad job
   ansible.builtin.command:
     cmd: >
@@ -38,6 +49,7 @@
   register: traefik_job_plan
   changed_when: false
   failed_when: traefik_job_plan.rc > 1
+
 - name: Display Traefik plan
   ansible.builtin.debug:
     var: traefik_job_plan.stdout_lines

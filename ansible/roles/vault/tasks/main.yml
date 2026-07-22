@@ -32,6 +32,14 @@
 
 
 # =============================================================================
+# Apply pending Vault service changes before initialization
+# =============================================================================
+
+- name: Apply pending Vault service changes
+  ansible.builtin.meta: flush_handlers
+
+
+# =============================================================================
 # Vault initialization
 # =============================================================================
 
@@ -61,4 +69,3 @@
 
 - name: Validate Vault
   ansible.builtin.import_tasks: validation.yml
-

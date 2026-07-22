@@ -1,8 +1,17 @@
 ---
 # =============================================================================
-# Deploy Nomad AppRole bootstrap file
+# Deploy Nomad AppRole credentials
 # =============================================================================
 
-- name: Placeholder
-  ansible.builtin.debug:
-    msg: "Nomad Vault bootstrap will be implemented after Vault exports the credentials."
+- name: Remove toxic JSON file from Nomad config directory
+  ansible.builtin.file:
+    path: "{{ nomad_config_dir }}/vault-approle.json"
+    state: absent
+
+- name: Deploy Nomad Vault AppRole credentials file to data directory
+  ansible.builtin.template:
+    src: vault-approle.json.j2
+    dest: "{{ nomad_data_dir }}/vault-approle.json"
+    owner: "{{ nomad_user }}"
+    group: "{{ nomad_group }}"
+    mode: "0600"

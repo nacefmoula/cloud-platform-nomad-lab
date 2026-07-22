@@ -89,6 +89,7 @@ nomad_docker_driver: true
 nomad_alloc_dir: /var/lib/alloc_mounts
 
 nomad_plugin_dir: /var/lib/nomad/plugins
+
 # =============================================================================
 # Vault integration
 # =============================================================================

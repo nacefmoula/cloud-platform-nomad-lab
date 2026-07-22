@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# Deploy Vault Integration Config for Nomad Client Nodes
+# =============================================================================
+
+- name: Deploy Vault client drop-in configuration
+  ansible.builtin.template:
+    src: vault.hcl.j2
+    dest: "{{ nomad_config_dir }}/vault.hcl"
+    owner: "{{ nomad_user }}"
+    group: "{{ nomad_group }}"
+    mode: "0600"
+  notify: Restart Nomad
