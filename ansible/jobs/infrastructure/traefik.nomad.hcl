@@ -116,7 +116,7 @@ providers:
 
   nomad:
     endpoint:
-      address: "http://192.168.20.11:4646"
+      address: 'http://{{ env "attr.unique.network.ip-address" }}:4646'
 
     exposedByDefault: false
 

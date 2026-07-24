@@ -54,4 +54,4 @@ traefik_dashboard_insecure: true
 
 traefik_provider_nomad: true
 
-traefik_provider_nomad_endpoint: "{{ nomad_api_endpoint }}"
+traefik_provider_nomad_endpoint: 'http://{{ "{" }}{{ "{" }} env "attr.unique.network.ip-address" {{ "}" }}{{ "}" }}:4646'
