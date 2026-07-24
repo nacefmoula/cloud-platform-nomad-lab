@@ -1,0 +1,13 @@
+---
+- name: Create or Update JWT Roles in Vault
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/{{ vault_jwt_mount_path }}/role/{{ item.name }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body: "{{ lookup('ansible.builtin.template', 'jwt-role.json.j2') }}"
+    status_code: [200, 204]
+  loop:
+    - { name: 'nomad-workloads', policies: ['app-readonly'] }
+  when: inventory_hostname == groups['nomad_servers'][0]

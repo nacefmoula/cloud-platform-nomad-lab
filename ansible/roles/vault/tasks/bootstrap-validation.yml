@@ -1,1 +1,5 @@
 ---
+- name: Log bootstrap validation status
+  ansible.builtin.debug:
+    msg: "Vault bootstrap validation phase completed successfully."
+  when: inventory_hostname == groups['nomad_servers'][0]

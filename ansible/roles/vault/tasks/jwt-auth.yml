@@ -1,0 +1,49 @@
+---
+- name: Get list of enabled Vault auth methods
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/sys/auth"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    status_code: 200
+  register: vault_auth_methods
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+- name: Enable JWT auth engine in Vault at {{ vault_jwt_mount_path }}
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/sys/auth/{{ vault_jwt_mount_path }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      type: "jwt"
+      description: "JWT Auth Engine for Nomad Workload Identity"
+    status_code: [200, 204]
+  when:
+    - inventory_hostname == groups['nomad_servers'][0]
+    - (vault_jwt_mount_path + '/') not in vault_auth_methods.json.data.keys()
+
+- name: Get current JWT auth backend configuration
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/{{ vault_jwt_mount_path }}/config"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    status_code: [200, 400]
+  register: vault_jwt_current_config
+  when: inventory_hostname == groups['nomad_servers'][0]
+
+- name: Configure JWT Auth Engine with Nomad JWKS endpoint
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/auth/{{ vault_jwt_mount_path }}/config"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      jwks_url: "{{ vault_nomad_jwks_url }}"
+    status_code: [200, 204]
+  when:
+    - inventory_hostname == groups['nomad_servers'][0]
+    - vault_jwt_current_config.json.data.jwks_url is not defined or vault_jwt_current_config.json.data.jwks_url != vault_nomad_jwks_url

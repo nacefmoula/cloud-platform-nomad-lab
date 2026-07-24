@@ -22,21 +22,26 @@
 
 - name: Bootstrap Vault
   ansible.builtin.import_tasks: bootstrap.yml
+  when: inventory_hostname == groups['nomad_servers'][0]
 
 # =============================================================================
-# Workload Identity JWT Configuration (Coexistence temporaire avec AppRole)
+# Workload Identity JWT Configuration
 # =============================================================================
 - name: Configure Vault JWT Auth Backend
   ansible.builtin.import_tasks: jwt-auth.yml
+  when: inventory_hostname == groups['nomad_servers'][0]
 
 - name: Configure Vault JWT ACL Policies
   ansible.builtin.import_tasks: jwt-policies.yml
+  when: inventory_hostname == groups['nomad_servers'][0]
 
 - name: Configure Vault JWT Roles
   ansible.builtin.import_tasks: jwt-roles.yml
+  when: inventory_hostname == groups['nomad_servers'][0]
 
 # =============================================================================
 # Validation
 # =============================================================================
 - name: Validate Vault
   ansible.builtin.import_tasks: validation.yml
+

@@ -1,1 +1,5 @@
 ---
+- name: Log environment bootstrap completion
+  ansible.builtin.debug:
+    msg: "Vault environment bootstrap phase completed."
+  when: inventory_hostname == groups['nomad_servers'][0]

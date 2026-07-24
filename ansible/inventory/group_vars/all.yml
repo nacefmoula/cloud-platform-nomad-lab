@@ -17,6 +17,22 @@ cluster_validation_expected_services:
   - docker
   - traefik
 # =============================================================================
+# Vault Integration Address
+# =============================================================================
+
+nomad_vault_address: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:8200"
+
+# =============================================================================
+# Vault & Nomad Workload Identity (JWT) Configuration
+# =============================================================================
+
+vault_jwt_mount_path: "jwt-nomad"
+vault_jwt_audience: "vault.io"
+vault_jwt_default_role: "nomad-workloads"
+vault_jwt_user_claim: "nomad_job_id"
+vault_nomad_jwks_url: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:4646/.well-known/jwks.json"
+
+# =============================================================================
 # Shared Ports
 # =============================================================================
 
@@ -27,3 +43,4 @@ nomad_http_port: 4646
 vault_http_port: 8200
 
 traefik_dashboard_port: 8080
+

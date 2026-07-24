@@ -1,0 +1,14 @@
+---
+- name: Create or Update Vault ACL Policies from HCL files
+  ansible.builtin.uri:
+    url: "{{ nomad_vault_address }}/v1/sys/policies/acl/{{ item.name }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_bootstrap.root_token }}"
+    body_format: json
+    body:
+      policy: "{{ lookup('ansible.builtin.file', 'policies/' + item.file) }}"
+    status_code: [200, 204]
+  loop:
+    - { name: 'app-readonly', file: 'app-readonly.hcl' }
+  when: inventory_hostname == groups['nomad_servers'][0]

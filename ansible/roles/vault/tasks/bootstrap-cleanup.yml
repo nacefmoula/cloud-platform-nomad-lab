@@ -1,1 +1,5 @@
 ---
+- name: Log bootstrap cleanup completion
+  ansible.builtin.debug:
+    msg: "Vault bootstrap cleanup phase completed."
+  when: inventory_hostname == groups['nomad_servers'][0]
