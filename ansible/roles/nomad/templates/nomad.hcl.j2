@@ -86,20 +86,16 @@ plugin "docker" {
 
 {% if inventory_hostname in groups['nomad_servers'] %}
 # =============================================================================
-# Vault Integration (Servers - Workload Identity)
+# Vault Integration (Control Plane - Workload Identity)
 # =============================================================================
 vault {
   enabled = true
   address = "{{ nomad_vault_address }}"
 
   default_identity {
-    aud = ["vault.io"]
+    aud = ["{{ vault_jwt_audience | default('vault.io') }}"]
     ttl = "1h"
   }
 }
 {% endif %}
 
-# =============================================================================
-# Vault Integration (JWT Workload Identity)
-# =============================================================================
-{% include 'vault-block.hcl.j2' %}

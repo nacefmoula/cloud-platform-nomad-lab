@@ -1,0 +1,33 @@
+---
+- name: Deploy Nomad configuration with Workload Identity
+  ansible.builtin.template:
+    src: nomad.hcl.j2
+    dest: /etc/nomad.d/nomad.hcl
+    owner: nomad
+    group: nomad
+    mode: '0640'
+  notify: Restart Nomad
+  when: inventory_hostname in groups['nomad_servers'] or inventory_hostname in groups['nomad_clients']
+
+- name: Flush handlers to force immediate Nomad restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Nomad API to become reachable
+  ansible.builtin.wait_for:
+    host: "127.0.0.1"
+    port: 4646
+    state: started
+    delay: 2
+    timeout: 30
+  when: inventory_hostname in groups['nomad_servers']
+
+- name: Wait for Nomad Cluster Leader election
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:4646/v1/status/leader"
+    method: GET
+    return_content: true
+  register: nomad_leader
+  until: nomad_leader.status == 200 and nomad_leader.content != '""'
+  retries: 15
+  delay: 2
+  when: inventory_hostname == groups['nomad_servers'][0]
