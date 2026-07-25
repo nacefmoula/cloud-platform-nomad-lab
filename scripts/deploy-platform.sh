@@ -120,7 +120,8 @@ echo "⚙️ HASHICORP CONTROL PLANE PORTALS:"
 echo "-----------------------------------------------------------------------"
 echo "  • Nomad Scheduler UI   : http://192.168.10.11:4646"
 echo "  • Consul Service Mesh  : http://192.168.10.11:8500"
-echo "  • Vault Secrets UI     : http://192.168.10.11:8200 (Token: root)"
+echo "  • Vault Secrets UI     : http://192.168.10.11:8200"
+echo "                           Token Retrieval: ssh ubuntu@192.168.10.11 'sudo jq -r .root_token /opt/vault/bootstrap/bootstrap.json'"
 echo
 
 echo "🔍 QUICK VERIFICATION COMMANDS:"

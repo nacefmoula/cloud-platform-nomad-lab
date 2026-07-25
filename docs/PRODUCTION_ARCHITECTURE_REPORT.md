@@ -485,7 +485,7 @@ curl -s http://192.168.10.21:5000/v2/_catalog | jq
 | **Prometheus Telemetry** | `http://192.168.10.30/prometheus` | Public Access | Metrics Explorer & Targets |
 | **Nomad Web UI** | `http://192.168.10.11:4646` | Unauthenticated | Workload Orchestration & Topology |
 | **Consul Web UI** | `http://192.168.10.11:8500` | Unauthenticated | Service Mesh & DNS Catalog |
-| **Vault Web UI** | `http://192.168.10.11:8200` | Token: `root` | Key-Value Secret Engine & JWT Auth |
+| **Vault Web UI** | `http://192.168.10.11:8200` | Bootstrap Token (`/opt/vault/bootstrap/bootstrap.json`) | Key-Value Secret Engine & JWT Auth |
 
 ---
 **Report Compiled by**: Senior Cloud Infrastructure & DevOps Engineering Team  
