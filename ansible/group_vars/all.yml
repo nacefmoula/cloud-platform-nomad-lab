@@ -29,3 +29,9 @@ vault_jwt_audience: "vault.io"
 vault_jwt_default_role: "nomad-workloads"
 vault_jwt_user_claim: "nomad_job_id"
 vault_nomad_jwks_url: "http://{{ hostvars[groups['nomad_servers'][0]].cluster_ip }}:4646/.well-known/jwks.json"
+
+# =============================================================================
+# Control Plane Serf Gossip Encryption Keys (Generated via consul/nomad keygen)
+# =============================================================================
+consul_encrypt: "tTzdMgUSYdbB8Ld3y3wHNy/Du1GajxPXmTUAk8/ETRA="
+nomad_encrypt: "tO2vux/c5g33AGpqrgf7AoxcZglPGPN3hM/F5rMNvX4="

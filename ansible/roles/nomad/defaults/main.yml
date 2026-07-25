@@ -51,6 +51,8 @@ nomad_datacenter: dc1
 
 nomad_bootstrap_expect: 3
 
+nomad_encrypt: ""
+
 nomad_log_level: INFO
 
 
