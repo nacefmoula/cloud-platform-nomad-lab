@@ -34,10 +34,12 @@ jobs:
           npm install
           npm run build
 
-      - name: Setup HashiCorp Nomad CLI
-        uses: hashicorp/setup-nomad@v1
-        with:
-          version: 1.7.5
+      - name: Install HashiCorp Nomad CLI
+        run: |
+          wget -q https://releases.hashicorp.com/nomad/1.7.5/nomad_1.7.5_linux_amd64.zip
+          unzip -q nomad_1.7.5_linux_amd64.zip
+          sudo mv nomad /usr/local/bin/
+          nomad --version
 
       - name: Validate Nomad Job Specifications
         run: |
