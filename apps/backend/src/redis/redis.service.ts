@@ -9,9 +9,9 @@ export class RedisService implements OnModuleDestroy {
   private isConnected = false;
 
   constructor(private configService: ConfigService) {
-    const host = this.configService.get<string>('REDIS_HOST', 'redis.service.consul');
-    const port = this.configService.get<number>('REDIS_PORT', 6379);
-    const password = this.configService.get<string>('REDIS_PASSWORD', '');
+    const host = this.configService.getOrThrow<string>('REDIS_HOST');
+    const port = this.configService.getOrThrow<string>('REDIS_PORT');
+    const password = this.configService.get<string>('REDIS_PASSWORD') || undefined;
 
     try {
       this.client = new Redis({

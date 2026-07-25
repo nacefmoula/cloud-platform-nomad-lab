@@ -17,11 +17,11 @@ import { TaskEntity } from './tasks/entities/task.entity';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('POSTGRES_HOST', 'postgres.service.consul'),
-        port: configService.get<number>('POSTGRES_PORT', 5432),
-        username: configService.get<string>('POSTGRES_USER', 'postgres'),
-        password: configService.get<string>('POSTGRES_PASSWORD', 'postgres'),
-        database: configService.get<string>('POSTGRES_DB', 'cloud_platform_db'),
+        host: configService.getOrThrow<string>('POSTGRES_HOST'),
+        port: Number(configService.getOrThrow<string>('POSTGRES_PORT')),
+        username: configService.getOrThrow<string>('POSTGRES_USER'),
+        password: configService.getOrThrow<string>('POSTGRES_PASSWORD'),
+        database: configService.getOrThrow<string>('POSTGRES_DB'),
         entities: [TaskEntity],
         synchronize: true, // Automatically synchronize schema on startup
         logging: false,
@@ -31,6 +31,5 @@ import { TaskEntity } from './tasks/entities/task.entity';
     TasksModule,
   ],
   controllers: [AppController, HealthController],
-  providers: [],
 })
 export class AppModule {}
