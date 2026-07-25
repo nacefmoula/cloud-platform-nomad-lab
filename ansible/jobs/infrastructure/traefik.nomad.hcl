@@ -126,13 +126,13 @@ providers:
   nomad:
     endpoint:
       address: 'http://192.168.10.11:4646'
-    exposedByDefault: false
+    exposedByDefault: true
     refreshInterval: "5s"
 
   consulCatalog:
     endpoint:
       address: 'http://192.168.10.11:8500'
-    exposedByDefault: false
+    exposedByDefault: true
     refreshInterval: "5s"
 
 ping: {}

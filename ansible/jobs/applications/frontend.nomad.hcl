@@ -50,7 +50,7 @@ job "frontend-ui" {
           "frontend",
           "ui",
           "traefik.enable=true",
-          "traefik.http.routers.frontend.rule=PathPrefix(`/`)"
+          "traefik.http.routers.frontend-ui.rule=PathPrefix(`/`)"
         ]
 
         check {

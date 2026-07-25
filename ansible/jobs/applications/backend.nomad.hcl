@@ -71,7 +71,7 @@ EOF
           "metrics",
           "prometheus",
           "traefik.enable=true",
-          "traefik.http.routers.backend.rule=PathPrefix(`/api`)"
+          "traefik.http.routers.backend-api.rule=PathPrefix(`/api`)"
         ]
 
         check {

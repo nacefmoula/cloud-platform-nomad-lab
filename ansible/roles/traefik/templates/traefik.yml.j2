@@ -9,6 +9,12 @@ api:
   dashboard: {{ traefik_dashboard | lower }}
   insecure: {{ traefik_dashboard_insecure | lower }}
 
+metrics:
+  prometheus:
+    addEntryPointsLabels: true
+    addServicesLabels: true
+    addRoutersLabels: true
+
 entryPoints:
 
   web:
@@ -22,9 +28,13 @@ providers:
   nomad:
     endpoint:
       address: "{{ traefik_provider_nomad_endpoint }}"
+    exposedByDefault: true
+    refreshInterval: "5s"
 
-    exposedByDefault: false
-
+  consulCatalog:
+    endpoint:
+      address: 'http://192.168.10.11:8500'
+    exposedByDefault: true
     refreshInterval: "5s"
 
 ping: {}
