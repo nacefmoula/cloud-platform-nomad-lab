@@ -7,7 +7,7 @@ log:
 
 api:
   dashboard: {{ traefik_dashboard | lower }}
-  insecure: {{ traefik_dashboard_insecure | lower }}
+  insecure: false
 
 metrics:
   prometheus:
@@ -28,13 +28,13 @@ providers:
   nomad:
     endpoint:
       address: "{{ traefik_provider_nomad_endpoint }}"
-    exposedByDefault: true
+    exposedByDefault: false
     refreshInterval: "5s"
 
   consulCatalog:
     endpoint:
       address: 'http://192.168.10.11:8500'
-    exposedByDefault: true
+    exposedByDefault: false
     refreshInterval: "5s"
 
 ping: {}

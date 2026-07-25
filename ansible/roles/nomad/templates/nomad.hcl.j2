@@ -109,21 +109,21 @@ consul {
 }
 
 # =============================================================================
-# Docker driver
+# Docker driver (Hardened: Privileged Mode Disabled)
 # =============================================================================
 
 plugin "docker" {
 
   config {
 
-    allow_privileged = true
+    allow_privileged = false
 
   }
 
 }
 
 # =============================================================================
-# Vault Integration (Workload Identity)
+# Vault Integration (Workload Identity Hardened: 15m Short-Lived TTL)
 # =============================================================================
 vault {
   enabled = true
@@ -131,6 +131,6 @@ vault {
 
   default_identity {
     aud = ["{{ vault_jwt_audience | default('vault.io') }}"]
-    ttl = "1h"
+    ttl = "15m"
   }
 }

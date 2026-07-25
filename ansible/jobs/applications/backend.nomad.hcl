@@ -34,9 +34,19 @@ job "backend-api" {
       driver = "docker"
 
       config {
-        image      = "192.168.10.21:5000/backend-api:v1.0.0"
-        force_pull = true
-        ports      = ["http"]
+        image           = "192.168.10.21:5000/backend-api:v1.0.0"
+        force_pull      = true
+        ports           = ["http"]
+        readonly_rootfs = true
+        cap_drop        = ["ALL"]
+
+        mount {
+          type   = "tmpfs"
+          target = "/tmp"
+          tmpfs_options {
+            size = 67108864
+          }
+        }
       }
 
       vault {
