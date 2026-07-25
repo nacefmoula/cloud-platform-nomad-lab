@@ -1,9 +1,15 @@
 ---
+- name: Create Nomad user and directories
+  ansible.builtin.import_tasks: user.yml
+
 - name: Install Nomad
   ansible.builtin.import_tasks: install.yml
 
 - name: Configure Nomad Agent
   ansible.builtin.import_tasks: config.yml
+
+- name: Configure Nomad service
+  ansible.builtin.import_tasks: service.yml
 
 # =============================================================================
 # Workload Identity Configuration (Nomad Agent Restart & Leader Check)
