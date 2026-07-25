@@ -117,7 +117,8 @@
     - name: Auto-provision core Grafana dashboards (Node Exporter, Traefik, PostgreSQL, Redis)
       ansible.builtin.command:
         cmd: >
-          python3 -c "import urllib.request, json; auth = 'Basic YWRtaW46R3JhZmFuYUNsdXN0ZXJTZWN1cmUyMDI2IQ=='; headers = {'User-Agent': 'Mozilla/5.0'}; [urllib.request.urlopen(urllib.request.Request('http://192.168.10.21:3000/api/dashboards/import', data=json.dumps({'dashboard': json.loads(urllib.request.urlopen(urllib.request.Request(f'https://grafana.com/api/dashboards/{did}/revisions/1/download', headers=headers)).read().decode('utf-8')), 'inputs': [{'name': i.get('name'), 'type': 'datasource', 'pluginId': 'prometheus', 'value': 'Prometheus'} for i in json.loads(urllib.request.urlopen(urllib.request.Request(f'https://grafana.com/api/dashboards/{did}/revisions/1/download', headers=headers)).read().decode('utf-8')).get('__inputs', [])], 'overwrite': True}).encode('utf-8'), headers={'Content-Type': 'application/json', 'Authorization': auth})) for did in [1860, 11462, 9628, 763]]"
+          python3 /home/ubuntu/ansible/scripts/provision_grafana.py
+          --password "{{ vault_grafana_password | default('GrafanaClusterSecure2026!') }}"
       changed_when: false
 
     - name: Display Core Infrastructure Jobs deployment results
