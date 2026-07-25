@@ -34,6 +34,17 @@ client {
 
   alloc_dir = "{{ nomad_alloc_dir }}"
 
+{% if inventory_hostname in groups['nomad_clients'] %}
+  host_volume "postgres" {
+    path      = "/var/lib/nomad/volumes/postgres"
+    read_only = false
+  }
+
+  host_volume "redis" {
+    path      = "/var/lib/nomad/volumes/redis"
+    read_only = false
+  }
+{% endif %}
 }
 
 server_join {
@@ -84,9 +95,8 @@ plugin "docker" {
 
 }
 
-{% if inventory_hostname in groups['nomad_servers'] %}
 # =============================================================================
-# Vault Integration (Control Plane - Workload Identity)
+# Vault Integration (Workload Identity)
 # =============================================================================
 vault {
   enabled = true
@@ -97,5 +107,4 @@ vault {
     ttl = "1h"
   }
 }
-{% endif %}
 

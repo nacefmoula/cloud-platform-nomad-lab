@@ -18,6 +18,9 @@
 - name: Configure Nomad integration
   ansible.builtin.import_tasks: bootstrap-nomad.yml
 
+- name: Seed data layer secrets
+  ansible.builtin.import_tasks: seed-data-secrets.yml
+
 - name: Create bootstrap environment
   ansible.builtin.import_tasks: bootstrap-env.yml
 

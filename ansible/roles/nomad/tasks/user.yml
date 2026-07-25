@@ -75,3 +75,19 @@
     owner: "{{ nomad_user }}"
     group: "{{ nomad_group }}"
     mode: "0755"
+
+# =============================================================================
+# Create host volume directories (Worker Nodes)
+# =============================================================================
+
+- name: Create host volume directories
+  ansible.builtin.file:
+    path: "/var/lib/nomad/volumes/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0777"
+  loop:
+    - postgres
+    - redis
+  when: inventory_hostname in groups['nomad_clients']

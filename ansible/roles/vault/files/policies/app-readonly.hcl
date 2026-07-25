@@ -1,7 +1,7 @@
-path "secret/data/app/*" {
+path "secret/data/*" {
   capabilities = ["read"]
 }
 
-path "secret/data/infrastructure/*" {
-  capabilities = ["read"]
+path "secret/metadata/*" {
+  capabilities = ["list", "read"]
 }
