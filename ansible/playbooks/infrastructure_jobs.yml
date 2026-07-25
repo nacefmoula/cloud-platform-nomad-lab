@@ -2,7 +2,7 @@
 # =============================================================================
 # Infrastructure Jobs Playbook
 # =============================================================================
-# Deploys core infrastructure services (PostgreSQL, Redis, Registry, Prometheus, Grafana, Node-Exporter) to Nomad cluster.
+# Deploys core infrastructure services (PostgreSQL, Redis, Registry, Node-Exporter, Prometheus, Grafana) to Nomad cluster.
 
 - name: Deploy Core Infrastructure Jobs
   hosts: management_nodes
@@ -105,6 +105,21 @@
       register: grafana_deploy
       changed_when: grafana_deploy.rc == 0
 
+    - name: Wait for Grafana HTTP API to become ready
+      ansible.builtin.uri:
+        url: "http://192.168.10.21:3000/api/health"
+        status_code: 200
+      register: grafana_api_health
+      until: grafana_api_health.status == 200
+      retries: 30
+      delay: 5
+
+    - name: Auto-provision core Grafana dashboards (Node Exporter, Traefik, PostgreSQL, Redis)
+      ansible.builtin.command:
+        cmd: >
+          python3 -c "import urllib.request, json; auth = 'Basic YWRtaW46R3JhZmFuYUNsdXN0ZXJTZWN1cmUyMDI2IQ=='; headers = {'User-Agent': 'Mozilla/5.0'}; [urllib.request.urlopen(urllib.request.Request('http://192.168.10.21:3000/api/dashboards/import', data=json.dumps({'dashboard': json.loads(urllib.request.urlopen(urllib.request.Request(f'https://grafana.com/api/dashboards/{did}/revisions/1/download', headers=headers)).read().decode('utf-8')), 'inputs': [{'name': i.get('name'), 'type': 'datasource', 'pluginId': 'prometheus', 'value': 'Prometheus'} for i in json.loads(urllib.request.urlopen(urllib.request.Request(f'https://grafana.com/api/dashboards/{did}/revisions/1/download', headers=headers)).read().decode('utf-8')).get('__inputs', [])], 'overwrite': True}).encode('utf-8'), headers={'Content-Type': 'application/json', 'Authorization': auth})) for did in [1860, 11462, 9628, 763]]"
+      changed_when: false
+
     - name: Display Core Infrastructure Jobs deployment results
       ansible.builtin.debug:
         msg:
@@ -116,4 +131,5 @@
           - "Node-Exporter status: {{ node_exporter_deploy.stdout_lines[0] | default('Submitted') }}"
           - "Prometheus status   : {{ prometheus_deploy.stdout_lines[0] | default('Submitted') }}"
           - "Grafana status      : {{ grafana_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Grafana Dashboards  : Auto-provisioned & Ready"
           - "=========================================="
