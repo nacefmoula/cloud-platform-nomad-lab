@@ -44,6 +44,11 @@ client {
     path      = "/var/lib/nomad/volumes/redis"
     read_only = false
   }
+
+  host_volume "registry" {
+    path      = "/var/lib/nomad/volumes/registry"
+    read_only = false
+  }
 {% endif %}
 }
 

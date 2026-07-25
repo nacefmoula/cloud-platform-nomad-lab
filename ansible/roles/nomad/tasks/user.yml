@@ -90,4 +90,5 @@
   loop:
     - postgres
     - redis
+    - registry
   when: inventory_hostname in groups['nomad_clients']

@@ -4,5 +4,10 @@
   "log-opts": {
     "max-size": "{{ docker_log_max_size }}",
     "max-file": "{{ docker_log_max_file }}"
-  }
+  },
+  "insecure-registries": [
+    "192.168.10.0/24",
+    "192.168.20.0/24",
+    "192.168.30.0/24"
+  ]
 }
