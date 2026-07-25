@@ -101,3 +101,27 @@ ssh ubuntu@192.168.10.10 "curl -s http://192.168.10.11:8500/v1/kv/?recurse=true 
 # Backup Vault bootstrap keys & secrets
 ssh ubuntu@192.168.10.11 "sudo cat /opt/vault/bootstrap/bootstrap.json > /home/ubuntu/vault_bootstrap_backup.json"
 ```
+
+#### 5.2 Triggering On-Demand Dual-Tier Database Backups
+To manually trigger a compressed snapshot of PostgreSQL streamed to both MinIO S3 (`s3://postgres-backups/`) and Host PC storage (`/data/cloud-platform/backups/postgres/`):
+
+```bash
+# Execute from Host PC repository root:
+./scripts/backup-db.sh
+```
+
+#### 5.3 Triggering Manual Database Restoration
+To restore the latest database snapshot into a running cluster and flush Redis cache:
+
+```bash
+# Execute from Host PC repository root:
+./scripts/restore-db.sh
+```
+
+#### 5.4 Inspecting MinIO S3 Buckets via MinIO Client (`mc`)
+```bash
+ssh ubuntu@192.168.10.10 "
+  /tmp/mc alias set localminio http://192.168.10.21:9000 minioadmin MinIOClusterSecure2026!
+  /tmp/mc ls localminio/postgres-backups/
+"
+```

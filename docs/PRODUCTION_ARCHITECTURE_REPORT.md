@@ -345,6 +345,13 @@ flowchart TD
 * **Endpoint**: `192.168.10.21:5000`
 * **Role**: Serves as the internal image repository for locally built application microservices.
 
+### 6.4 MinIO S3 Object Storage Engine
+* **Nomad Job**: `ansible/jobs/infrastructure/minio.nomad.hcl`
+* **Placement**: Scheduled on worker node (`client1`) with dynamic host ports (`9000` for S3 API, `9001` for Web Console).
+* **Consul Service Mesh**: Registered under `minio.service.consul:9000` and `minio-console.service.consul:9001`.
+* **Vault Integration**: Root credentials (`username=minioadmin`, `password=MinIOClusterSecure2026!`) seeded and managed dynamically in Vault KV at `secret/data/minio`.
+* **Traefik Ingress**: Web Management Console routed dynamically at `http://192.168.10.21:9001/`.
+
 ---
 
 ## 7. Enterprise Observability Stack
@@ -512,10 +519,53 @@ The Prometheus telemetry engine automatically discovers and scrapes metrics acro
 
 * **Ingress Traffic Volume**: `1,275` HTTP requests successfully routed via Traefik (`traefik_entrypoint_requests_total`).
 * **Worker Node Memory Usage**:
-  * `client1` (`192.168.10.21`): **27.98% RAM utilization** (running PostgreSQL 16, Redis 7, NestJS API, Next.js UI, Docker Registry).
+  * `client1` (`192.168.10.21`): **27.98% RAM utilization** (running PostgreSQL 16, Redis 7, MinIO S3, NestJS API, Next.js UI, Docker Registry).
   * `client2` (`192.168.10.22`): **16.60% RAM utilization** (running secondary NestJS API & Next.js UI allocations).
   * `edge` (`192.168.10.30`): **28.75% RAM utilization** (running Traefik Ingress & Prometheus Engine).
 * **Workload Allocation Distribution**: 100% of Nomad allocations are in `running` state with zero failed placements.
+
+---
+
+## 13. Dual-Tier Disaster Recovery & Automated Backup Architecture
+
+### 13.1 Overview & Resilience Design
+When executing `scripts/destroy-platform.sh`, Terraform destroys all Virtual Machine virtual disks (`client1`, `management`, etc.), wiping local database paths (`/opt/postgres/data`). To ensure **100% data durability**, the platform features a **Dual-Tier Disaster Recovery Engine**:
+
+```mermaid
+flowchart TD
+    subgraph "Cluster Runtime Tier (High Speed)"
+        NomadAlloc[Nomad PostgreSQL Container] -->|1. Stream pg_dumpall| BackupEngine[Backup Engine Script<br/>scripts/backup-db.sh]
+        BackupEngine -->|2. Upload S3 Objects| MinIOBucket[MinIO S3 Object Store<br/>s3://postgres-backups/]
+    end
+
+    subgraph "Durable Host PC Tier (Immune to Teardown)"
+        BackupEngine -->|3. Save Local Snapshot| HostStorage[Host PC Repository<br/>/data/cloud-platform/backups/postgres/]
+        HostStorage -->|4. Auto-Restore on Bootstrap| AutoRestore[Automated Restore Engine<br/>scripts/restore-db.sh]
+        AutoRestore -->|5. Populate DB & Flush Redis| NomadAlloc
+    end
+```
+
+### 13.2 Dual-Tier Storage Layering
+1. **Tier 1 (In-Cluster MinIO S3 Object Store)**:
+   - Snapshots are uploaded to S3 bucket `s3://postgres-backups/` (`latest.sql.gz` and timestamped snapshots).
+   - High-speed in-cluster S3 point-in-time recovery and application asset storage.
+2. **Tier 2 (Durable Host PC Repository)**:
+   - Snapshots are written natively to your Host PC machine (`/data/cloud-platform/backups/postgres/`).
+   - Because these files reside on the Host PC outside the hypervisor VMs, **backups survive 100% of `terraform destroy` commands**.
+
+### 13.3 24-Hour Nomad Periodic Batch Job
+* **Job Specification**: `ansible/jobs/infrastructure/postgres-backup.nomad.hcl`
+* **Schedule**: Runs automatically every 24 hours (`cron = "0 2 * * *"`).
+* **Authentication**: Authenticates to Vault via Nomad Workload Identity JWT tokens to retrieve PostgreSQL superuser credentials.
+
+### 13.4 Autonomous Restoration Pipeline (`scripts/restore-db.sh`)
+During `./scripts/deploy.sh` (or `scripts/deploy-platform.sh`), after PostgreSQL and microservices are provisioned:
+1. The deployment pipeline checks if `/data/cloud-platform/backups/postgres/latest.sql.gz` exists on the Host PC.
+2. If present, it executes `./scripts/restore-db.sh`:
+   - Locates the active PostgreSQL container in Nomad.
+   - Streams `latest.sql.gz` directly into `psql`.
+   - Flushes stale Redis cache keys (`FLUSHALL`).
+   - Triggers a rolling restart of NestJS API allocations to serve restored records instantly.
 
 ---
 **Report Compiled by**: Senior Cloud Infrastructure & DevOps Engineering Team  
