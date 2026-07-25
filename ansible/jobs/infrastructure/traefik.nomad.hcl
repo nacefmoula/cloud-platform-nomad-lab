@@ -116,10 +116,14 @@ providers:
 
   nomad:
     endpoint:
-      address: 'http://{{ env "attr.unique.network.ip-address" }}:4646'
-
+      address: 'http://192.168.10.11:4646'
     exposedByDefault: false
+    refreshInterval: "5s"
 
+  consulCatalog:
+    endpoint:
+      address: 'http://192.168.10.11:8500'
+    exposedByDefault: false
     refreshInterval: "5s"
 
 ping: {}

@@ -91,4 +91,6 @@
     - postgres
     - redis
     - registry
+    - prometheus
+    - grafana
   when: inventory_hostname in groups['nomad_clients']

@@ -49,6 +49,16 @@ client {
     path      = "/var/lib/nomad/volumes/registry"
     read_only = false
   }
+
+  host_volume "prometheus" {
+    path      = "/var/lib/nomad/volumes/prometheus"
+    read_only = false
+  }
+
+  host_volume "grafana" {
+    path      = "/var/lib/nomad/volumes/grafana"
+    read_only = false
+  }
 {% endif %}
 }
 
