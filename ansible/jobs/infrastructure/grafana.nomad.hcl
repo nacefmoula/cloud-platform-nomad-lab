@@ -69,7 +69,7 @@ datasources:
   - name: Prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus.service.consul:9090
+    url: http://192.168.10.21:9090
     isDefault: true
     editable: false
 EOF
