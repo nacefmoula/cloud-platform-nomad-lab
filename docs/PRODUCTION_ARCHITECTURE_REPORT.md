@@ -568,5 +568,53 @@ During `./scripts/deploy.sh` (or `scripts/deploy-platform.sh`), after PostgreSQL
    - Triggers a rolling restart of NestJS API allocations to serve restored records instantly.
 
 ---
-**Report Compiled by**: Senior Cloud Infrastructure & DevOps Engineering Team  
+
+## 14. DevSecOps Security Hardening & Zero-Trust Defense-in-Depth Assessment
+
+### 14.1 Security Architecture Overview & Rationale
+To ensure production readiness against enterprise threats, the platform implements a multi-layered **Zero-Trust Defense-in-Depth Strategy** adhering to CIS Benchmarks for Linux OS, Docker Daemon, and HashiCorp Nomad/Consul/Vault architectures.
+
+```mermaid
+graph TD
+    subgraph "Layer 1: Host OS Kernel Hardening (CIS)"
+        Sysctl[sysctl Kernel Tuning<br/>fs.protected_fifos=2, kptr_restrict=2, rp_filter=1]
+    end
+
+    subgraph "Layer 2: Control Plane Gossip Encryption"
+        GossipKeys[32-Byte Base64 AES Serf Gossip Keys<br/>Consul & Nomad Cluster Traffic Encrypted]
+    end
+
+    subgraph "Layer 3: Workload Identity & Ephemeral Secrets"
+        VaultIdentity[Vault JWT Identity Engine<br/>Short-Lived 15m Token TTL]
+    end
+
+    subgraph "Layer 4: Container Runtime Sandboxing"
+        ContainerSandbox[Read-Only Root Filesystem<br/>CAP_DROP ALL + 64MB RAM Disk /tmp]
+    end
+
+    subgraph "Layer 5: Ingress Default-Deny Guard"
+        TraefikGuard[Traefik Ingress Guard<br/>exposedByDefault = false]
+    end
+
+    Sysctl --> GossipKeys --> VaultIdentity --> ContainerSandbox --> TraefikGuard
+```
+
+---
+
+### 14.2 Detailed Security Improvements & Cybersecurity Rationale
+
+| Security Control | Implementation Location | Engineering & Cybersecurity Rationale |
+| :--- | :--- | :--- |
+| **Control Plane Gossip Encryption** | `ansible/group_vars/all.yml`<br/>`consul.hcl.j2` / `nomad.hcl.j2` | Configured distinct 32-byte Base64 AES keys (`consul_encrypt` / `nomad_encrypt`). Prevents unauthenticated node injection, eavesdropping, and Raft consensus tampering across internal networks. |
+| **Disabling Docker Privileged Driver Mode** | `ansible/roles/nomad/templates/nomad.hcl.j2` | Set `allow_privileged = false`. Completely blocks Nomad allocations from requesting privileged Docker flags (`--privileged`), preventing container breakouts to host root. |
+| **Short-Lived Vault JWT Workload TTL** | `ansible/roles/nomad/templates/nomad.hcl.j2` | Reduced default Workload Identity token TTL from 60 minutes to **15 minutes** (`ttl = "15m"`). Drastically reduces the credential exposure window if a container process is compromised. |
+| **Read-Only Root Filesystem (`readonly_rootfs`)** | `ansible/jobs/applications/backend.nomad.hcl`<br/>`frontend.nomad.hcl` | Configured `readonly_rootfs = true`. Ensures container filesystems are immutable at runtime, preventing attackers from writing web shells, persisting rootkits, or modifying application binaries. |
+| **Complete Capability Stripping (`cap_drop`)** | `ansible/jobs/applications/backend.nomad.hcl`<br/>`frontend.nomad.hcl` | Configured `cap_drop = ["ALL"]`. Strips all Linux capabilities (such as `CAP_NET_RAW`, `CAP_SYS_ADMIN`, `CAP_DAC_OVERRIDE`) from running application processes. |
+| **Ephemeral RAM Disk Storage (`tmpfs`)** | `ansible/jobs/applications/backend.nomad.hcl`<br/>`frontend.nomad.hcl` | Mounted dedicated 64MB RAM disk (`tmpfs`) at `/tmp`. Ensures temporary runtime scratch space exists without persisting data to host disks or violating read-only rootfs policies. |
+| **Docker Daemon Hardening Flags** | `ansible/roles/docker/templates/daemon.json.j2` | Applied `"no-new-privileges": true` (blocks privilege escalation via SUID binaries) and `"live-restore": true` (maintains container execution during Docker updates). |
+| **CIS Linux Kernel Parameter Hardening** | `ansible/roles/common/tasks/security.yml` | Configured `fs.protected_fifos = 2`, `kernel.kptr_restrict = 2`, `kernel.unprivileged_bpf_disabled = 1`, and `net.ipv4.conf.all.rp_filter = 1` to block memory inspection and IP spoofing. |
+| **Traefik Ingress Default Exposure Guard** | `ansible/roles/traefik/templates/traefik.yml.j2` | Set `exposedByDefault: false` across Nomad and Consul catalog providers. Enforces explicit opt-in via routing tags (`traefik.enable=true`), preventing accidental public exposures. |
+
+---
+**Report Compiled by**: Senior DevSecOps & Cloud Security Engineering Team  
 **Verification**: Verified against live cluster environment on July 25, 2026.
