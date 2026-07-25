@@ -104,6 +104,12 @@ api:
   dashboard: true
   insecure: true
 
+metrics:
+  prometheus:
+    addEntryPointsLabels: true
+    addServicesLabels: true
+    addRoutersLabels: true
+
 entryPoints:
 
   web:
@@ -111,6 +117,9 @@ entryPoints:
 
   websecure:
     address: ":443"
+
+  traefik:
+    address: ":8080"
 
 providers:
 
@@ -142,6 +151,9 @@ EOF
 
         tags = [
 
+          "metrics",
+          "prometheus",
+          "infrastructure",
           "traefik.enable=false"
 
         ]
