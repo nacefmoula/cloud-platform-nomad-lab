@@ -19,6 +19,9 @@ permissions:
   actions: read
   id-token: write
 
+env:
+  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: 'true'
+
 jobs:
   # ===========================================================================
   # PHASE 1: Source Validation & Syntax Enforcement
@@ -113,9 +116,11 @@ jobs:
 
       - name: Secret Scanning (Gitleaks)
         if: matrix.scanner == 'gitleaks'
-        uses: gitleaks/gitleaks-action@v2.3.4
+        uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          enable-upload-artifact: false
 
       - name: Filesystem & Dependency Vulnerability Scan (Trivy)
         if: matrix.scanner == 'trivy-fs'
