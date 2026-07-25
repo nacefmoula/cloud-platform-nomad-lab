@@ -62,6 +62,18 @@ client {
 {% endif %}
 }
 
+# =============================================================================
+# Telemetry configuration
+# =============================================================================
+
+telemetry {
+  collection_interval = "5s"
+  disable_hostname = true
+  prometheus_metrics = true
+  publish_allocation_metrics = true
+  publish_node_metrics = true
+}
+
 server_join {
 
   retry_join = [
@@ -122,4 +134,3 @@ vault {
     ttl = "1h"
   }
 }
-

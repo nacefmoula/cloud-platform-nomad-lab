@@ -2,7 +2,7 @@
 # =============================================================================
 # Infrastructure Jobs Playbook
 # =============================================================================
-# Deploys core infrastructure services (PostgreSQL, Redis, Registry, Prometheus, Grafana) to Nomad cluster.
+# Deploys core infrastructure services (PostgreSQL, Redis, Registry, Prometheus, Grafana, Node-Exporter) to Nomad cluster.
 
 - name: Deploy Core Infrastructure Jobs
   hosts: management_nodes
@@ -60,6 +60,21 @@
       register: registry_deploy
       changed_when: registry_deploy.rc == 0
 
+    - name: Validate Node Exporter Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/node-exporter.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      changed_when: false
+
+    - name: Deploy Node Exporter Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job run /home/ubuntu/ansible/jobs/infrastructure/node-exporter.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      register: node_exporter_deploy
+      changed_when: node_exporter_deploy.rc == 0
+
     - name: Validate Prometheus Nomad job
       ansible.builtin.command:
         cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/prometheus.nomad.hcl"
@@ -95,9 +110,10 @@
         msg:
           - "=========================================="
           - "Core Infrastructure Jobs Deployment Complete"
-          - "Postgres status  : {{ postgres_deploy.stdout_lines[0] | default('Submitted') }}"
-          - "Redis status     : {{ redis_deploy.stdout_lines[0] | default('Submitted') }}"
-          - "Registry status  : {{ registry_deploy.stdout_lines[0] | default('Submitted') }}"
-          - "Prometheus status: {{ prometheus_deploy.stdout_lines[0] | default('Submitted') }}"
-          - "Grafana status   : {{ grafana_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Postgres status     : {{ postgres_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Redis status        : {{ redis_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Registry status     : {{ registry_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Node-Exporter status: {{ node_exporter_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Prometheus status   : {{ prometheus_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Grafana status      : {{ grafana_deploy.stdout_lines[0] | default('Submitted') }}"
           - "=========================================="

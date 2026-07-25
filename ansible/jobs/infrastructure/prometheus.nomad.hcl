@@ -77,6 +77,11 @@ scrape_configs:
     static_configs:
       - targets: ['192.168.10.30:8080']
 
+  - job_name: 'node-exporter'
+    consul_sd_configs:
+      - server: '192.168.10.11:8500'
+        services: ['node-exporter']
+
   - job_name: 'consul-services'
     consul_sd_configs:
       - server: '192.168.10.11:8500'
