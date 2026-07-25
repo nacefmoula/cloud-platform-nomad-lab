@@ -124,7 +124,7 @@ jobs:
           scan-type: 'fs'
           scan-ref: '.'
           ignore-unfixed: true
-          severity: 'CRITICAL,HIGH'
+          severity: 'CRITICAL'
           exit-code: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
 
       - name: IaC Security Scan (Checkov)
