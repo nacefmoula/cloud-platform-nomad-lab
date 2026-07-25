@@ -34,8 +34,9 @@ job "backend-api" {
       driver = "docker"
 
       config {
-        image = "192.168.10.21:5000/backend-api:v1.0.0"
-        ports = ["http"]
+        image      = "192.168.10.21:5000/backend-api:v1.0.0"
+        force_pull = true
+        ports      = ["http"]
       }
 
       vault {
@@ -49,11 +50,17 @@ job "backend-api" {
 POSTGRES_USER="{{ .Data.data.username }}"
 POSTGRES_PASSWORD="{{ .Data.data.password }}"
 POSTGRES_DB="{{ .Data.data.database }}"
-POSTGRES_HOST="postgres.service.consul"
+{{ end }}
+{{ range service "postgres" }}
+POSTGRES_HOST="{{ .Address }}"
+POSTGRES_PORT="{{ .Port }}"
 {{ end }}
 {{ with secret "secret/data/redis" }}
 REDIS_PASSWORD="{{ .Data.data.password }}"
-REDIS_HOST="redis.service.consul"
+{{ end }}
+{{ range service "redis" }}
+REDIS_HOST="{{ .Address }}"
+REDIS_PORT="{{ .Port }}"
 {{ end }}
 PORT="{{ env "NOMAD_PORT_http" }}"
 EOF

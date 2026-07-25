@@ -13,6 +13,7 @@ import {
   Layers,
   BarChart3
 } from 'lucide-react';
+import TaskManager from '@/components/TaskManager';
 
 interface ApiInfo {
   name: string;
@@ -173,8 +174,11 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Interactive Task Manager CRUD Component */}
+      <TaskManager />
+
       {/* Control Plane & Observability Navigation Links */}
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '24px' }}>Control Plane & Observability Portals</h2>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '40px 0 24px 0' }}>Control Plane & Observability Portals</h2>
       
       <section className="grid-cards">
         <a href="http://192.168.10.11:4646" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>

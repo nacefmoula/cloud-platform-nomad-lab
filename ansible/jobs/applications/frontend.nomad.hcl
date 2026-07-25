@@ -34,8 +34,9 @@ job "frontend-ui" {
       driver = "docker"
 
       config {
-        image = "192.168.10.21:5000/frontend-ui:v1.0.0"
-        ports = ["http"]
+        image      = "192.168.10.21:5000/frontend-ui:v1.0.0"
+        force_pull = true
+        ports      = ["http"]
       }
 
       env {

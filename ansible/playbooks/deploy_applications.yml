@@ -9,11 +9,10 @@
   become: false
 
   tasks:
-    - name: Ensure applications build directory exists on Management node
-      ansible.builtin.file:
-        path: "/home/ubuntu/apps"
-        state: directory
-        mode: "0755"
+    - name: Ensure applications build directory exists on client1
+      ansible.builtin.command:
+        cmd: "ssh -o StrictHostKeyChecking=no ubuntu@192.168.10.21 'mkdir -p /home/ubuntu/apps'"
+      changed_when: false
 
     - name: Ensure applications job directory exists
       ansible.builtin.file:
@@ -23,13 +22,13 @@
 
     - name: Sync NestJS backend source code to build node (client1)
       ansible.builtin.command:
-        cmd: "scp -o StrictHostKeyChecking=no -r /home/ubuntu/apps/backend ubuntu@192.168.10.21:/home/ubuntu/apps/"
-      changed_when: false
+        cmd: "rsync -az --delete -e 'ssh -o StrictHostKeyChecking=no' /home/ubuntu/apps/backend/ ubuntu@192.168.10.21:/home/ubuntu/apps/backend/"
+      changed_when: true
 
     - name: Sync Next.js frontend source code to build node (client1)
       ansible.builtin.command:
-        cmd: "scp -o StrictHostKeyChecking=no -r /home/ubuntu/apps/frontend ubuntu@192.168.10.21:/home/ubuntu/apps/"
-      changed_when: false
+        cmd: "rsync -az --delete -e 'ssh -o StrictHostKeyChecking=no' /home/ubuntu/apps/frontend/ ubuntu@192.168.10.21:/home/ubuntu/apps/frontend/"
+      changed_when: true
 
     - name: Build and Push NestJS backend Docker image
       ansible.builtin.command:
@@ -60,6 +59,13 @@
       register: backend_deploy
       changed_when: backend_deploy.rc == 0
 
+    - name: Force Restart NestJS Backend allocations for image refresh
+      ansible.builtin.command:
+        cmd: "nomad job restart backend-api"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      changed_when: true
+
     - name: Validate Next.js Frontend Nomad job
       ansible.builtin.command:
         cmd: "nomad job validate /home/ubuntu/ansible/jobs/applications/frontend.nomad.hcl"
@@ -74,6 +80,13 @@
         NOMAD_ADDR: "{{ nomad_api_endpoint }}"
       register: frontend_deploy
       changed_when: frontend_deploy.rc == 0
+
+    - name: Force Restart Next.js Frontend allocations for image refresh
+      ansible.builtin.command:
+        cmd: "nomad job restart frontend-ui"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      changed_when: true
 
     - name: Display Application Deployment Summary
       ansible.builtin.debug:
