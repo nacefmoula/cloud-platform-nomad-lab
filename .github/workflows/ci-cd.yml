@@ -35,7 +35,7 @@ jobs:
           npm run build
 
       - name: Setup HashiCorp Nomad CLI
-        uses: hashicorp/setup-nomad@v2
+        uses: hashicorp/setup-nomad@v1
         with:
           version: 1.7.5
 
