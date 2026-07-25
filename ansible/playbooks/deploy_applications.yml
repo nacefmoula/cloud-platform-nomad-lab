@@ -61,7 +61,7 @@
 
     - name: Force Restart NestJS Backend allocations for image refresh
       ansible.builtin.command:
-        cmd: "nomad job restart -on-error=fail -detach backend-api"
+        cmd: "nomad job restart -yes -on-error=fail backend-api"
       environment:
         NOMAD_ADDR: "{{ nomad_api_endpoint }}"
       changed_when: true
@@ -83,7 +83,7 @@
 
     - name: Force Restart Next.js Frontend allocations for image refresh
       ansible.builtin.command:
-        cmd: "nomad job restart -on-error=fail -detach frontend-ui"
+        cmd: "nomad job restart -yes -on-error=fail frontend-ui"
       environment:
         NOMAD_ADDR: "{{ nomad_api_endpoint }}"
       changed_when: true
