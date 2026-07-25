@@ -18,6 +18,8 @@ server {
 
   bootstrap_expect = {% if inventory_hostname in groups['nomad_servers'] %}{{ nomad_bootstrap_expect }}{% else %}0{% endif %}
 
+  encrypt = "W+y4H5rZ1v0T2N7K9M4P6Q8R1S3U5V7X9Z2b4d6f8h0="
+
 }
 
 # =============================================================================

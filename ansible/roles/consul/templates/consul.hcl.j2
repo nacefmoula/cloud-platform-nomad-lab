@@ -6,6 +6,8 @@ bind_addr = "{{ hostvars[inventory_hostname].cluster_ip }}"
 
 client_addr = "{{ consul_client_addr }}"
 
+encrypt = "{{ consul_encrypt }}"
+
 ui_config {
   enabled = {{ consul_ui | lower }}
 }
