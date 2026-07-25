@@ -85,10 +85,10 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'apps/${{ matrix.app }}/package.json'
 
-      - name: Install Application Dependencies (npm ci)
+      - name: Install Application Dependencies
         run: |
           cd apps/${{ matrix.app }}
-          npm ci
+          npm ci || npm install
 
       - name: Execute Code Linting & Type Checks
         run: |
