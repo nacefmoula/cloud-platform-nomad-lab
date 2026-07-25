@@ -30,7 +30,7 @@
     method: GET
     headers:
       X-Vault-Token: "{{ vault_bootstrap.root_token }}"
-    status_code: [200, 400]
+    status_code: [200, 400, 404]
   register: vault_jwt_current_config
   when: inventory_hostname == groups['nomad_servers'][0]
 
@@ -46,4 +46,7 @@
     status_code: [200, 204]
   when:
     - inventory_hostname == groups['nomad_servers'][0]
-    - vault_jwt_current_config.json.data.jwks_url is not defined or vault_jwt_current_config.json.data.jwks_url != vault_nomad_jwks_url
+    - >-
+      vault_jwt_current_config.status == 404
+      or vault_jwt_current_config.json.data.jwks_url is not defined
+      or vault_jwt_current_config.json.data.jwks_url != vault_nomad_jwks_url

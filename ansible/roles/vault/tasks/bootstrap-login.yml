@@ -4,8 +4,22 @@
 # =============================================================================
 
 - name: Load Vault bootstrap data
-  ansible.builtin.import_tasks: load-bootstrap.yml
+  ansible.builtin.include_tasks: load-bootstrap.yml
   when: inventory_hostname == groups['nomad_servers'][0]
+
+# =============================================================================
+# Recover root_token if it is missing from the bootstrap file
+# =============================================================================
+
+- name: Generate root token (recovery — missing from bootstrap file)
+  ansible.builtin.include_tasks: generate-root-token.yml
+  when:
+    - inventory_hostname == groups['nomad_servers'][0]
+    - vault_bootstrap.root_token is not defined
+
+# =============================================================================
+# Extract and verify the root token
+# =============================================================================
 
 - name: Set Vault root token fact
   ansible.builtin.set_fact:
@@ -35,4 +49,3 @@
     fail_msg: "Unable to authenticate to Vault using the bootstrap root token."
     success_msg: "Vault authentication successful."
   when: inventory_hostname == groups['nomad_servers'][0]
-

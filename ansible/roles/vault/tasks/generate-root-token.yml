@@ -1,0 +1,70 @@
+---
+# =============================================================================
+# Generate a new Vault root token using the existing unseal keys.
+#
+# This recovery task is invoked when the bootstrap file does not contain
+# a root_token (e.g. the field was stripped or the file was recreated
+# without it).  The generated token is added to the in-memory
+# vault_bootstrap fact AND persisted back to the bootstrap file.
+# =============================================================================
+
+- name: Start root token generation
+  ansible.builtin.command:
+    cmd: vault operator generate-root -init -format=json
+  environment:
+    VAULT_ADDR: "http://127.0.0.1:{{ vault_http_port }}"
+  register: vault_genroot_init
+  changed_when: false
+  no_log: true
+
+- name: Parse root generation nonce and OTP
+  ansible.builtin.set_fact:
+    _genroot_otp: "{{ (vault_genroot_init.stdout | from_json).otp }}"
+    _genroot_nonce: "{{ (vault_genroot_init.stdout | from_json).nonce }}"
+  no_log: true
+
+- name: Submit unseal keys for root generation
+  ansible.builtin.command:
+    cmd: >-
+      vault operator generate-root
+      -nonce={{ _genroot_nonce }}
+      -format=json
+      {{ item }}
+  environment:
+    VAULT_ADDR: "http://127.0.0.1:{{ vault_http_port }}"
+  loop: "{{ vault_bootstrap.unseal_keys_b64[:vault_bootstrap.unseal_threshold] }}"
+  register: vault_genroot_submit
+  changed_when: false
+  no_log: true
+
+- name: Parse encoded root token
+  ansible.builtin.set_fact:
+    _genroot_encoded: "{{ (vault_genroot_submit.results[-1].stdout | from_json).encoded_root_token }}"
+  no_log: true
+
+- name: Decode root token
+  ansible.builtin.command:
+    cmd: >-
+      vault operator generate-root
+      -decode={{ _genroot_encoded }}
+      -otp={{ _genroot_otp }}
+  environment:
+    VAULT_ADDR: "http://127.0.0.1:{{ vault_http_port }}"
+  register: vault_genroot_decoded
+  changed_when: false
+  no_log: true
+
+- name: Add root_token to in-memory bootstrap data
+  ansible.builtin.set_fact:
+    vault_bootstrap: "{{ vault_bootstrap | combine({'root_token': vault_genroot_decoded.stdout | trim}) }}"
+  no_log: true
+
+- name: Persist updated bootstrap file with root_token
+  become: true
+  ansible.builtin.copy:
+    content: "{{ vault_bootstrap | to_nice_json }}\n"
+    dest: "{{ vault_bootstrap_file }}"
+    owner: vault
+    group: vault
+    mode: "0600"
+  no_log: true

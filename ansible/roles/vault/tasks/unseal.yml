@@ -4,7 +4,7 @@
 # =============================================================================
 
 - name: Load Vault bootstrap data
-  ansible.builtin.import_tasks: load-bootstrap.yml
+  ansible.builtin.include_tasks: load-bootstrap.yml
   when: inventory_hostname == groups['nomad_servers'][0]
 
 - name: Unseal Vault servers
