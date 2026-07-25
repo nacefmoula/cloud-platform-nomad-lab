@@ -82,6 +82,9 @@ scrape_configs:
       - server: '192.168.10.11:8500'
         services: []
     relabel_configs:
+      - source_labels: [__meta_consul_service_tags]
+        regex: '.*(metrics|prometheus).*'
+        action: keep
       - source_labels: [__meta_consul_service]
         target_label: service
 EOF
