@@ -30,6 +30,21 @@
       register: postgres_deploy
       changed_when: postgres_deploy.rc == 0
 
+    - name: Validate PostgreSQL 24h Backup Periodic Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/postgres-backup.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      changed_when: false
+
+    - name: Deploy PostgreSQL 24h Backup Periodic Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job run /home/ubuntu/ansible/jobs/infrastructure/postgres-backup.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      register: postgres_backup_deploy
+      changed_when: postgres_backup_deploy.rc == 0
+
     - name: Validate Redis Nomad job
       ansible.builtin.command:
         cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/redis.nomad.hcl"

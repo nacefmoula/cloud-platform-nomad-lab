@@ -78,6 +78,11 @@ EOF
 
 echo "✅ NestJS Backend & Next.js Frontend Microservices Deployed."
 
+if [ -f "/data/cloud-platform/backups/postgres/latest.sql.gz" ]; then
+    echo "🔄 Restoring PostgreSQL state from Host PC durable backup..."
+    ./scripts/restore-db.sh || true
+fi
+
 ###############################################################################
 # Step 5: Verification & Access Summary Matrix
 ###############################################################################
