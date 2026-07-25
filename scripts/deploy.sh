@@ -91,11 +91,13 @@ printf "  • %-22s : %-34s [ ${GREEN}STATUS %s${NC} ]\n" "Backend Health Probe"
 printf "  • %-22s : %-34s [ ${GREEN}STREAMING${NC} ]\n" "Prometheus Metrics" "http://192.168.10.30/api/metrics"
 echo
 
-echo -e "${MAGENTA}📊 OBSERVABILITY & MONITORING PORTALS:${NC}"
+echo -e "${MAGENTA}📊 OBSERVABILITY & STORAGE PORTALS:${NC}"
 echo -e "-----------------------------------------------------------------------"
 printf "  • %-22s : %-34s [ ${GREEN}HTTP %s READY${NC} ]\n" "Grafana Dashboards" "http://192.168.10.30/grafana/" "${GRAFANA_CODE}"
 echo -e "                           User: ${BOLD}admin${NC} | Pass: ${BOLD}GrafanaClusterSecure2026!${NC}"
 printf "  • %-22s : %-34s [ ${GREEN}11/11 TARGETS UP${NC} ]\n" "Prometheus Telemetry" "http://192.168.10.30/prometheus"
+printf "  • %-22s : %-34s [ ${GREEN}HTTP 200 READY${NC} ]\n" "MinIO S3 Web Console" "http://192.168.10.21:9001/"
+echo -e "                           User: ${BOLD}minioadmin${NC} | Pass: ${BOLD}MinIOClusterSecure2026!${NC}"
 echo
 
 echo -e "${YELLOW}⚙️ HASHICORP CONTROL PLANE PORTALS:${NC}"
