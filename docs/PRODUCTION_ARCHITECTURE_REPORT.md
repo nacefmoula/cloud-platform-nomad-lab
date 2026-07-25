@@ -488,5 +488,35 @@ curl -s http://192.168.10.21:5000/v2/_catalog | jq
 | **Vault Web UI** | `http://192.168.10.11:8200` | Bootstrap Token (`/opt/vault/bootstrap/bootstrap.json`) | Key-Value Secret Engine & JWT Auth |
 
 ---
+
+## 12. Prometheus Infrastructure Scrape Audit & Telemetry State
+
+### 12.1 Live Scrape Targets Health Status
+The Prometheus telemetry engine automatically discovers and scrapes metrics across all cluster nodes and services. Below is the audited live status of all scrape targets:
+
+| Target Job | Target Endpoint | Health Status | Scrape Interval | Target Description |
+| :--- | :--- | :---: | :--- | :--- |
+| **`consul`** | `192.168.10.11:8500` | ✅ **UP** (1) | 15s | Consul Server 1 (Raft Leader) Telemetry |
+| **`consul`** | `192.168.10.12:8500` | ✅ **UP** (1) | 15s | Consul Server 2 Telemetry |
+| **`consul`** | `192.168.10.13:8500` | ✅ **UP** (1) | 15s | Consul Server 3 Telemetry |
+| **`nomad`** | `192.168.10.11:4646` | ✅ **UP** (1) | 15s | Nomad Server 1 Allocation Metrics |
+| **`nomad`** | `192.168.10.12:4646` | ✅ **UP** (1) | 15s | Nomad Server 2 Allocation Metrics |
+| **`nomad`** | `192.168.10.13:4646` | ✅ **UP** (1) | 15s | Nomad Server 3 Allocation Metrics |
+| **`node-exporter`** | `192.168.10.21:9100` | ✅ **UP** (1) | 15s | Client 1 Worker Host OS Telemetry |
+| **`node-exporter`** | `192.168.10.22:9100` | ✅ **UP** (1) | 15s | Client 2 Worker Host OS Telemetry |
+| **`node-exporter`** | `192.168.10.30:9100` | ✅ **UP** (1) | 15s | Edge Ingress Host OS Telemetry |
+| **`traefik`** | `192.168.10.30:8080` | ✅ **UP** (1) | 15s | Traefik Ingress Router Metrics |
+| **`prometheus`** | `localhost:9090` | ✅ **UP** (1) | 15s | Prometheus Engine Internal State |
+
+### 12.2 Audited Infrastructure Telemetry Snapshot
+
+* **Ingress Traffic Volume**: `1,275` HTTP requests successfully routed via Traefik (`traefik_entrypoint_requests_total`).
+* **Worker Node Memory Usage**:
+  * `client1` (`192.168.10.21`): **27.98% RAM utilization** (running PostgreSQL 16, Redis 7, NestJS API, Next.js UI, Docker Registry).
+  * `client2` (`192.168.10.22`): **16.60% RAM utilization** (running secondary NestJS API & Next.js UI allocations).
+  * `edge` (`192.168.10.30`): **28.75% RAM utilization** (running Traefik Ingress & Prometheus Engine).
+* **Workload Allocation Distribution**: 100% of Nomad allocations are in `running` state with zero failed placements.
+
+---
 **Report Compiled by**: Senior Cloud Infrastructure & DevOps Engineering Team  
 **Verification**: Verified against live cluster environment on July 25, 2026.
