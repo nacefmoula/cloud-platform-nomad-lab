@@ -1,0 +1,95 @@
+name: CI/CD Pipeline - Cloud Platform
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ===========================================================================
+  # Stage 1: Validation & Linting
+  # ===========================================================================
+  validate:
+    name: Lint & Validate Specs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate NestJS Backend Code
+        run: |
+          cd apps/backend
+          npm install
+          npm run build
+
+      - name: Validate Next.js Frontend Code
+        run: |
+          cd apps/frontend
+          npm install
+          npm run build
+
+      - name: Setup HashiCorp Nomad CLI
+        uses: hashicorp/setup-nomad@v2
+        with:
+          version: 1.7.5
+
+      - name: Validate Nomad Job Specifications
+        run: |
+          nomad job validate ansible/jobs/applications/backend.nomad.hcl
+          nomad job validate ansible/jobs/applications/frontend.nomad.hcl
+
+  # ===========================================================================
+  # Stage 2: Docker Build & Push
+  # ===========================================================================
+  build-and-push:
+    name: Build & Push Container Images
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build NestJS Backend Container Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./apps/backend
+          file: ./apps/backend/Dockerfile
+          push: false
+          tags: backend-api:${{ github.sha }}
+
+      - name: Build Next.js Frontend Container Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./apps/frontend
+          file: ./apps/frontend/Dockerfile
+          push: false
+          tags: frontend-ui:${{ github.sha }}
+
+  # ===========================================================================
+  # Stage 3: Zero-Downtime Nomad Deployment
+  # ===========================================================================
+  deploy:
+    name: Zero-Downtime Deployment to Nomad
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Execute Deployment via Management Bastion
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          MANAGEMENT_IP: ${{ secrets.MANAGEMENT_IP || '192.168.10.10' }}
+        run: |
+          echo "Triggering automated Ansible deployment playbook on management node..."
