@@ -43,4 +43,3 @@ nomad_http_port: 4646
 vault_http_port: 8200
 
 traefik_dashboard_port: 8080
-

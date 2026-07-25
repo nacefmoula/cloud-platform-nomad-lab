@@ -33,4 +33,3 @@
 - name: Store Nomad version output
   ansible.builtin.set_fact:
     nomad_version_output: "{{ hashicorp_version_output }}"
-

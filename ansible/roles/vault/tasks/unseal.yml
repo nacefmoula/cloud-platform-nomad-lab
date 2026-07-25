@@ -13,4 +13,3 @@
   loop_control:
     loop_var: vault_node
   when: inventory_hostname == groups['nomad_servers'][0]
-

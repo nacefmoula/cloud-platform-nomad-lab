@@ -9,6 +9,6 @@
     body: "{{ lookup('ansible.builtin.template', 'jwt-role.json.j2') }}"
     status_code: [200, 204]
   loop:
-    - { name: 'nomad-workloads', policies: ['app-readonly'] }
-    - { name: 'default', policies: ['app-readonly'] }
+    - {name: 'nomad-workloads', policies: ['app-readonly']}
+    - {name: 'default', policies: ['app-readonly']}
   when: inventory_hostname == groups['nomad_servers'][0]

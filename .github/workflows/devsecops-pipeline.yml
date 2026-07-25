@@ -1,10 +1,11 @@
+---
 name: 🛡️ Enterprise DevSecOps CI/CD Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -258,7 +259,7 @@ jobs:
           | **Phase 8: Rollback Plan** | Automated Self-Healing Rollback System | 🛡️ **ACTIVE** |
 
           ---
-          **Deployment Reference**: `${{ github.sha }}`  
-          **Environment**: `Production` (`dc1`)  
+          **Deployment Reference**: `${{ github.sha }}`
+          **Environment**: `Production` (`dc1`)
           **Registry Endpoint**: `192.168.10.21:5000`
           EOF

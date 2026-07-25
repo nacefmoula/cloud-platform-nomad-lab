@@ -10,5 +10,5 @@
       policy: "{{ lookup('ansible.builtin.file', 'policies/' + item.file) }}"
     status_code: [200, 204]
   loop:
-    - { name: 'app-readonly', file: 'app-readonly.hcl' }
+    - {name: 'app-readonly', file: 'app-readonly.hcl'}
   when: inventory_hostname == groups['nomad_servers'][0]

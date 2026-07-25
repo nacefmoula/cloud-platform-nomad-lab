@@ -14,7 +14,7 @@
     status_code: 200
     return_content: true
   register: nomad_leader_check
-  until: 
+  until:
     - nomad_leader_check.status is defined
     - nomad_leader_check.status == 200
     - nomad_leader_check.content is defined

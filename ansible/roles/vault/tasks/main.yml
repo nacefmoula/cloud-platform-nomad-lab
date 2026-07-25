@@ -44,4 +44,3 @@
 # =============================================================================
 - name: Validate Vault
   ansible.builtin.import_tasks: validation.yml
-
