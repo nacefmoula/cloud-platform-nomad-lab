@@ -63,11 +63,11 @@ ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "
   /tmp/mc mb --ignore-existing localminio/postgres-backups >/dev/null 2>&1 || true
 "
 
-cat "${BACKUP_FILE}" | ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" \
-    "/tmp/mc pipe localminio/postgres-backups/${BACKUP_FILE_NAME} >/dev/null"
+${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" \
+    "/tmp/mc pipe localminio/postgres-backups/${BACKUP_FILE_NAME} >/dev/null" < "${BACKUP_FILE}"
 
-cat "${BACKUP_FILE}" | ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" \
-    "/tmp/mc pipe localminio/postgres-backups/latest.sql.gz >/dev/null"
+${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" \
+    "/tmp/mc pipe localminio/postgres-backups/latest.sql.gz >/dev/null" < "${BACKUP_FILE}"
 
 echo -e "${YELLOW}[4/4] Verifying dual-tier database snapshots...${NC}"
 

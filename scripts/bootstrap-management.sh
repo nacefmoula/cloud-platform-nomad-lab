@@ -76,6 +76,7 @@ ssh "${SSH_OPTIONS[@]}" \
 
 echo "[4/8] Installing bootstrap packages..."
 
+#shellcheck disable=SC2029
 ssh "${SSH_OPTIONS[@]}" \
 "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
 
@@ -118,6 +119,7 @@ scp "${SSH_OPTIONS[@]}" \
 ~/.ssh/id_rsa.pub \
 "${MANAGEMENT_USER}@${MANAGEMENT_IP}:/home/ubuntu/.ssh/id_rsa.pub"
 
+#shellcheck disable=SC2029
 ssh "${SSH_OPTIONS[@]}" \
 "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
 
@@ -142,6 +144,7 @@ EOF
 
 echo "[6/8] Preparing HashiCorp artifacts..."
 
+#shellcheck disable=SC2029,SC2087
 ssh "${SSH_OPTIONS[@]}" \
 "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<EOF
 
@@ -205,6 +208,7 @@ rsync \
 
 echo "[8/8] Validation..."
 
+#shellcheck disable=SC2029
 ssh "${SSH_OPTIONS[@]}" \
 "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<EOF
 

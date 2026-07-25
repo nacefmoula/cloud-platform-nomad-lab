@@ -45,6 +45,7 @@ echo "Management VM reachable."
 
 echo "[2/3] Running cluster validation..."
 
+#shellcheck disable=SC2029
 ssh "${SSH_OPTIONS[@]}" \
 "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
 
