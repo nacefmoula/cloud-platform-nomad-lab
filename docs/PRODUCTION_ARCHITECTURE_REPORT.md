@@ -616,5 +616,38 @@ graph TD
 | **Traefik Ingress Default Exposure Guard** | `ansible/roles/traefik/templates/traefik.yml.j2` | Set `exposedByDefault: false` across Nomad and Consul catalog providers. Enforces explicit opt-in via routing tags (`traefik.enable=true`), preventing accidental public exposures. |
 
 ---
+
+## 15. Enterprise DevSecOps CI/CD Pipeline Architecture
+
+### 15.1 Pipeline Overview & 9-Phase Workflow
+The platform features an enterprise-grade **9-Phase DevSecOps Continuous Integration & Continuous Delivery (CI/CD) Pipeline** implemented in GitHub Actions ([`.github/workflows/devsecops-pipeline.yml`](file:///data/cloud-platform/.github/workflows/devsecops-pipeline.yml)).
+
+```mermaid
+flowchart LR
+    P1[Phase 1: Source Validation<br/>yamllint, shellcheck, nomad validate] --> P2[Phase 2: App Quality<br/>Parallel npm ci & build]
+    P2 --> P3[Phase 3: Security Gates<br/>Gitleaks, Trivy FS, Checkov]
+    P3 --> P4[Phase 4: Container Supply Chain<br/>Docker Build, Trivy Scan, SPDX SBOM]
+    P4 --> P5[Phase 5: Pre-Flight Check<br/>Ansible & Nomad Job Plan]
+    P5 --> P6[Phase 6: Deployment<br/>Ansible Zero-Downtime Deploy]
+    P6 --> P7[Phase 7: Verification<br/>Post-Deploy E2E Health Probes]
+    P7 --> P8[Phase 8: Automated Rollback<br/>Self-Healing Nomad Revert]
+    P8 --> P9[Phase 9: Job Summary<br/>DevSecOps Markdown Report]
+```
+
+### 15.2 Detailed Phase Specifications
+
+| Phase | Engine / Tooling | Security & Operational Controls |
+| :--- | :--- | :--- |
+| **Phase 1: Source Validation** | `yamllint`, `shellcheck`, Nomad CLI `1.10.2` | Validates syntax of Ansible playbooks, workflow YAMLs, shell scripts, and tests Nomad job specifications (`nomad job validate`). |
+| **Phase 2: Application Quality** | Node.js 20, Parallel Matrix, `npm ci` | Executes deterministic dependency installation, TypeScript compilation, and build verification across NestJS backend and Next.js frontend in parallel. |
+| **Phase 3: Security Gates** | `Gitleaks`, `Trivy FS`, `Checkov` | Performs automated Secret Scanning (Gitleaks), Dependency Vulnerability Scanning (Trivy), and Infrastructure-as-Code Policy Scanning (Checkov). |
+| **Phase 4: Container Supply Chain** | Docker Buildx, Trivy, SPDX SBOM | Builds container images, scans for Critical vulnerabilities, and generates Software Bill of Materials (SPDX JSON) stored as pipeline artifacts. |
+| **Phase 5: Pre-Flight Check** | Ansible Inventory & Nomad Plan | Validates host reachability, Vault token status, and Nomad scheduler placement plans prior to code deployment. |
+| **Phase 6: Deployment** | Ansible `deploy_applications.yml` | Executes zero-downtime rolling updates on Nomad without service interruption. |
+| **Phase 7: Post-Verification** | HTTP Probes, Health Endpoints | Evaluates live health probes (`/api/health`), frontend UI status, metrics endpoints, database connections, and Redis cache responsiveness. |
+| **Phase 8: Automatic Rollback** | Nomad Revert Engine (`nomad job revert`) | Automatically reverts Nomad job allocations to the previous healthy deployment version if any post-deployment verification probe fails. |
+| **Phase 9: Reporting** | GitHub `$GITHUB_STEP_SUMMARY` | Generates an interactive DevSecOps Markdown summary matrix attached to every GitHub Action execution. |
+
+---
 **Report Compiled by**: Senior DevSecOps & Cloud Security Engineering Team  
 **Verification**: Verified against live cluster environment on July 25, 2026.
