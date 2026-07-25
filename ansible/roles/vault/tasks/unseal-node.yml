@@ -5,6 +5,7 @@
 
 - name: Check Vault status
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault health endpoint over loopback interface
     url: "http://127.0.0.1:8200/v1/sys/health"
     method: GET
     return_content: true
@@ -50,6 +51,7 @@
 
 - name: Verify Vault status
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault health endpoint over loopback interface
     url: "http://127.0.0.1:8200/v1/sys/health"
     method: GET
     return_content: true

@@ -5,6 +5,7 @@
 
 - name: Wait for Vault API
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault health endpoint over cluster network
     url: "{{ vault_health_endpoint }}"
     method: GET
     status_code:
@@ -27,6 +28,7 @@
 
 - name: Check Vault initialization status
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault health endpoint over cluster network
     url: "{{ vault_init_endpoint }}"
     method: GET
     return_content: true

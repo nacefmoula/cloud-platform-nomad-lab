@@ -9,6 +9,7 @@
 
 - name: Collect Traefik API version
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: "http://{{ cluster_ip }}:{{ traefik_dashboard_port }}/api/version"
     method: GET
     return_content: true
@@ -25,6 +26,7 @@
 
 - name: Collect Traefik ping status
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: "http://{{ cluster_ip }}:{{ traefik_dashboard_port }}/ping"
     method: GET
     return_content: true

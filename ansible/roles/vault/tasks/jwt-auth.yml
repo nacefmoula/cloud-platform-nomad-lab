@@ -1,6 +1,7 @@
 ---
 - name: Get list of enabled Vault auth methods
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/sys/auth"
     method: GET
     headers:
@@ -11,6 +12,7 @@
 
 - name: Enable JWT auth engine in Vault at {{ vault_jwt_mount_path }}
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/sys/auth/{{ vault_jwt_mount_path }}"
     method: POST
     headers:
@@ -26,6 +28,7 @@
 
 - name: Get current JWT auth backend configuration
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/{{ vault_jwt_mount_path }}/config"
     method: GET
     headers:
@@ -36,6 +39,7 @@
 
 - name: Configure JWT Auth Engine with Nomad JWKS endpoint
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/{{ vault_jwt_mount_path }}/config"
     method: POST
     headers:

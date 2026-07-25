@@ -9,6 +9,7 @@
 
 - name: Collect Nomad leader
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: "http://{{ cluster_ip }}:{{ nomad_http_port }}/v1/status/leader"
     method: GET
     return_content: true
@@ -25,6 +26,7 @@
 
 - name: Collect Nomad Raft configuration
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: "http://{{ cluster_ip }}:{{ nomad_http_port }}/v1/operator/raft/configuration"
     method: GET
     return_content: true
@@ -41,6 +43,7 @@
 
 - name: Collect Nomad nodes
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: "http://{{ cluster_ip }}:{{ nomad_http_port }}/v1/nodes"
     method: GET
     return_content: true
@@ -57,19 +60,16 @@
 
 - name: Compute Nomad facts
   ansible.builtin.set_fact:
-
     nomad_control_plane_available: >-
       {{
         cluster_validation_nomad_leader.status == 200
         and
         cluster_validation_nomad_raft.status == 200
       }}
-
     nomad_nodes_available: >-
       {{
         cluster_validation_nomad_nodes.status == 200
       }}
-
     nomad_leader_present: >-
       {{
         (
@@ -80,7 +80,6 @@
         if cluster_validation_nomad_leader.status == 200
         else false
       }}
-
     nomad_raft_voters: >-
       {{
         (
@@ -92,7 +91,6 @@
         if cluster_validation_nomad_raft.status == 200
         else 0
       }}
-
     nomad_ready_clients: >-
       {{
         (
@@ -104,7 +102,6 @@
         if cluster_validation_nomad_nodes.status == 200
         else 0
       }}
-
     nomad_unschedulable_clients: >-
       {{
         (
@@ -116,7 +113,6 @@
         if cluster_validation_nomad_nodes.status == 200
         else 0
       }}
-
   when: "'nomad' in cluster_validation_expected_services"
 
 # =============================================================================
@@ -125,7 +121,6 @@
 
 - name: Compute Nomad status
   ansible.builtin.set_fact:
-
     nomad_status: >-
       {% if not nomad_control_plane_available %}
       {{ cluster_validation_unknown }}
@@ -140,7 +135,6 @@
       {% else %}
       {{ cluster_validation_ok }}
       {% endif %}
-
   when: "'nomad' in cluster_validation_expected_services"
 
 # =============================================================================
@@ -149,27 +143,16 @@
 
 - name: Build Nomad details
   ansible.builtin.set_fact:
-
     nomad_details:
-
       control_plane:
-
         leader_present: "{{ nomad_leader_present }}"
-
         raft_voters: "{{ nomad_raft_voters | int }}"
-
         expected_voters: "{{ cluster_validation_expected_nomad_servers | int }}"
-
       workers:
-
         nodes_endpoint_available: "{{ nomad_nodes_available }}"
-
         ready_clients: "{{ nomad_ready_clients | int }}"
-
         expected_clients: "{{ cluster_validation_expected_nomad_clients | int }}"
-
         unschedulable_clients: "{{ nomad_unschedulable_clients | int }}"
-
   when: "'nomad' in cluster_validation_expected_services"
 
 # =============================================================================
@@ -178,7 +161,6 @@
 
 - name: Update cluster validation report
   ansible.builtin.set_fact:
-
     cluster_validation: >-
       {{
         cluster_validation
@@ -192,5 +174,4 @@
             recursive=True
           )
       }}
-
   when: "'nomad' in cluster_validation_expected_services"

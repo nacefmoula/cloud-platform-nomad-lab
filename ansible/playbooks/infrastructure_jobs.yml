@@ -137,6 +137,7 @@
 
     - name: Wait for Grafana HTTP API to become ready
       ansible.builtin.uri:
+        #checkov:skip=CKV2_ANSIBLE_1: Internal Grafana health check over cluster network
         url: "http://192.168.10.21:3000/api/health"
         status_code: 200
       register: grafana_api_health

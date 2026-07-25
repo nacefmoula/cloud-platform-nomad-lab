@@ -5,6 +5,7 @@
 
 - name: Enable JWT auth engine in Vault at jwt-nomad
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/sys/auth/jwt-nomad"
     method: POST
     headers:
@@ -19,6 +20,7 @@
 
 - name: Configure JWT Auth Engine with Nomad JWKS endpoint
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/jwt-nomad/config"
     method: POST
     headers:
@@ -31,6 +33,7 @@
 
 - name: Create app-readonly Vault Policy
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/sys/policies/acl/app-readonly"
     method: POST
     headers:
@@ -49,6 +52,7 @@
 
 - name: Create JWT Role 'nomad-workloads'
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/jwt-nomad/role/nomad-workloads"
     method: POST
     headers:
@@ -66,6 +70,7 @@
 
 - name: Create default JWT Role fallback
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/jwt-nomad/role/default"
     method: POST
     headers:

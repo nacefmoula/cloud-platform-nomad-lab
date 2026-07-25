@@ -1,6 +1,7 @@
 ---
 - name: Create or Update JWT Roles in Vault
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault API endpoint over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/{{ vault_jwt_mount_path }}/role/{{ item.name }}"
     method: POST
     headers:

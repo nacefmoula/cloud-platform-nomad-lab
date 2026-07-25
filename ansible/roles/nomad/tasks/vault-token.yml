@@ -5,6 +5,7 @@
 
 - name: Authenticate Nomad to Vault using AppRole
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Vault AppRole login over cluster network
     url: "{{ nomad_vault_address }}/v1/auth/approle/login"
     method: POST
     body_format: json

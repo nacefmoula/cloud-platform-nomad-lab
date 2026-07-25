@@ -9,6 +9,7 @@
 
 - name: Collect Consul leader
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: >-
       http://{{ cluster_ip }}:{{ consul_http_port }}/v1/status/leader
     method: GET
@@ -26,6 +27,7 @@
 
 - name: Collect Consul members
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: >-
       http://{{ cluster_ip }}:{{ consul_http_port }}/v1/agent/members
     method: GET

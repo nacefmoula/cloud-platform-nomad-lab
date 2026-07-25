@@ -20,6 +20,7 @@
 
 - name: Wait for Nomad Server Raft Leader
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Nomad Raft Leader check over loopback interface
     url: "http://127.0.0.1:4646/v1/status/leader"
     method: GET
     return_content: true

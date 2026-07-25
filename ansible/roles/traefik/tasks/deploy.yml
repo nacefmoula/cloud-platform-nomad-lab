@@ -9,6 +9,7 @@
 
 - name: Wait for Nomad API and Leader election
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal Nomad leader check over cluster network
     url: "{{ nomad_api_addr }}/v1/status/leader"
     method: GET
     status_code: 200

@@ -9,6 +9,7 @@
 
 - name: Collect Vault health
   ansible.builtin.uri:
+    #checkov:skip=CKV2_ANSIBLE_1: Internal cluster API endpoint over isolated network
     url: "http://{{ cluster_ip }}:{{ vault_http_port }}/v1/sys/health"
     method: GET
     return_content: true
