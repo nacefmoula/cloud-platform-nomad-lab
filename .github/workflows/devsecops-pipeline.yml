@@ -113,14 +113,14 @@ jobs:
     steps:
       - name: Checkout Code Repository
         uses: actions/checkout@v4.1.7
+        with:
+          fetch-depth: 0
 
       - name: Secret Scanning (Gitleaks)
         if: matrix.scanner == 'gitleaks'
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          enable-upload-artifact: false
 
       - name: Filesystem & Dependency Vulnerability Scan (Trivy)
         if: matrix.scanner == 'trivy-fs'
