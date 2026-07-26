@@ -4,7 +4,7 @@
 
 ## 1. System Scope & Architecture Overview
 
-This specification documents the continuous integration, continuous delivery, and supply-chain security architecture for the **Cloud Platform Nomad Lab**. The implementation satisfies **Software Supply-Chain Levels for Software Artifacts (SLSA) Level 3** and **NIST SP 800-218 (Secure Software Development Framework - SSDF)** guidelines.
+This specification documents the continuous integration, continuous delivery, and supply-chain security architecture for the **Cloud Platform Nomad Lab**. The implementation aligns with **Software Supply-Chain Levels for Software Artifacts (SLSA) Level 3** and **NIST SP 800-218 (Secure Software Development Framework - SSDF)** guidelines.
 
 The pipeline architecture enforces a hybrid delivery model:
 1. **Public Cloud Validation Phase**: Shift-left linting, static analysis, unit testing, SAST, and IaC scanning execute inside ephemeral GitHub-hosted runners (`ubuntu-latest`).
@@ -49,7 +49,7 @@ flowchart TD
         Q & R --> S[Ansible Playbook - Immutable Tag Deploy]
         S --> T[Live HTTP Retry Health Probes]
         T -- 200 OK --> U[Dynamic $GITHUB_STEP_SUMMARY Report]
-        T -- HTTP Error --> V[Nomad Self-Healing Job Revert Engine]
+        T -- HTTP Error --> V[Nomad Revert Engine - Automatic Job Rollback]
         V --> W[Allocation Status & Re-Probe Verification] --> U
     end
 ```
@@ -66,10 +66,10 @@ flowchart TD
    - Checkov checks IaC configurations against CIS benchmarks.
    - Semgrep runs SAST rulesets against application source code.
 5. **Step 5 (Phase 4 Container Supply Chain)**: Execution switches to `runs-on: self-hosted` inside the management network. Docker Buildx compiles multi-stage Dockerfiles and pushes images tagged with exact commit SHAs (`192.168.10.21:5000/${service}:${github.sha}`) and `:latest` to the local HTTP registry `192.168.10.21:5000`.
-6. **Step 6 (Trivy Image Scan & Cosign Attestation)**: Trivy scans the pushed container image using `.trivyignore` rules. Sigstore Cosign signs the image manifest (`cosign sign --allow-insecure-registry`) and verifies the signature (`cosign verify --allow-insecure-registry`). Trivy generates an SPDX SBOM JSON file, which is uploaded as a workflow artifact.
+6. **Step 6 (Trivy Image Scan & Cosign Verification)**: Trivy scans the pushed container image using `.trivyignore` rules. Sigstore Cosign signs the image manifest (`cosign sign --allow-insecure-registry`) and verifies the signature (`cosign verify --allow-insecure-registry`). Trivy generates an SPDX SBOM JSON file, which is uploaded as a workflow artifact.
 7. **Step 7 (Phase 5 Immutable Deployment)**: The self-hosted runner executes `ansible-playbook playbooks/deploy_applications.yml -e 'image_tag=${github.sha}'`. Ansible updates Nomad job templates with the commit SHA image tag and submits them to the Nomad cluster leader (`192.168.10.11:4646`).
 8. **Step 8 (Phase 6 Live Health Probes)**: SSH commands execute remote curl probes against cluster endpoints: Next.js UI (`http://192.168.10.30/`), NestJS API (`/api/health`), Nomad (`:4646`), Consul (`:8500`), Vault (`:8200`), and Traefik (`:8080/ping`). Probes use `--retry 10 --retry-delay 3` to account for container boot and Traefik service mesh registration latency.
-9. **Step 9 (Phase 7 Self-Healing Rollback)**: If health probes fail after Ansible deployment, the rollback step triggers `nomad job revert backend-api 1` and `nomad job revert frontend-ui 1`. The runner waits 10 seconds, checks allocation status (`nomad status`), and re-executes health probes to verify recovery.
+9. **Step 9 (Phase 7 Automatic Job Rollback)**: If health probes fail after Ansible deployment, the rollback step triggers `nomad job revert backend-api 1` and `nomad job revert frontend-ui 1`. The runner waits 10 seconds, checks allocation status (`nomad status`), and re-executes health probes to verify recovery.
 10. **Step 10 (Phase 8 Dynamic Reporting)**: The final step dynamically evaluates step outcomes (`${{ steps.deploy_step.outcome }}`, `${{ steps.verify_step.outcome }}`, `${{ steps.rollback_step.outcome }}`) and writes a Markdown report table to `$GITHUB_STEP_SUMMARY`.
 
 ---
@@ -146,7 +146,7 @@ flowchart TD
 
 ---
 
-### 3.5 Phase 5 & 6: Immutable Ansible Deployment & Live Probes
+### 3.5 Phase 5 & 6: Immutable Deployment & Live Probes
 * **Internal Architecture**: Self-hosted runner uses local SSH keys to connect to `ubuntu@192.168.10.10`. Ansible updates Nomad job files dynamically with `-e 'image_tag=${github.sha}'` and submits job evaluations via Nomad's HTTP API (`http://192.168.10.11:4646`).
 * **Configuration Analysis**:
   ```bash
@@ -158,7 +158,7 @@ flowchart TD
 
 ---
 
-### 3.6 Phase 7: Verified Self-Healing Rollback System
+### 3.6 Phase 7: Automatic Job Rollback System
 * **Internal Architecture**: Evaluates `if: failure() && steps.deploy_step.outcome == 'success'`.
 * **Configuration Analysis**:
   ```bash
@@ -183,12 +183,12 @@ flowchart TD
   1. *Public Cloud Runners with WireGuard/SSH Tunnels*: Complex key management and public firewall exposure.
   2. *Fully Self-Hosted Runners for All Stages*: Consumes local compute resources during static analysis.
 * **Decision**: Adopt a hybrid model. Ephemeral GitHub cloud runners run shift-left checks (Phases 1-3); a local self-hosted runner executes container builds, registry pushes, Ansible deployments, and cluster health verification (Phases 4-8).
-* **Consequences**: Fast parallel cloud execution for static analysis; secure zero-trust network execution for deployment.
+* **Consequences**: Fast parallel cloud execution for static analysis; zero-trust network execution for deployment.
 
 ### ADR-002: Immutable Git Commit SHA Tagging Strategy
 * **Context**: Floating tags (`:latest`, `:v1`) create non-deterministic deployments where the version scanned in CI may differ from the version running in production.
 * **Decision**: Tag every container image with the exact Git commit SHA (`${{ github.sha }}`) and pass this tag directly to Ansible and Nomad.
-* **Consequences**: Guaranteed artifact traceability and 100% deterministic deployments.
+* **Consequences**: Artifact traceability and deterministic deployments.
 
 ### ADR-003: Sigstore Cosign Attestation on Local HTTP Registry
 * **Context**: OCI images stored on private registries must be cryptographically verified before deployment.

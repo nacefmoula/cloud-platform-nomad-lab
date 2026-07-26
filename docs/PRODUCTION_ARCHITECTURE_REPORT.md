@@ -3,50 +3,53 @@
 **Project Name**: Cloud Platform Nomad Lab  
 **Author / Infrastructure Lead**: Senior Cloud Infrastructure & Site Reliability Engineering Team  
 **Target Audience**: Technical Review Board, Site Reliability Engineers, Security Auditors  
-**Repository Commit**: `4a847c42`  
+**Repository Commit**: `fdd802df`  
 **Operational Status**: Active Operational Baseline (dc1)
 
 ---
 
 ## 📋 Table of Contents
 1. [Executive Summary & Architectural Scope](#1-executive-summary--architectural-scope)
-2. [Master Infrastructure Lifecycle & Autonomous Execution](#2-master-infrastructure-lifecycle--autonomous-execution)
+2. [Master Infrastructure Lifecycle & Automation Sequence](#2-master-infrastructure-lifecycle--automation-sequence)
 3. [Nomad Workload Allocation Runtime Lifecycle](#3-nomad-workload-allocation-runtime-lifecycle)
-4. [Deep Packet-Level Network & Ingress Architecture](#4-deep-packet-level-network--ingress-architecture)
+4. [Deep Network Topology & Packet Traversal Architecture](#4-deep-network-topology--packet-traversal-architecture)
+   * [4.1 Packet-Level Traversal & Dynamic Port Mapping Mechanics](#41-packet-level-traversal--dynamic-port-mapping-mechanics)
 5. [Anatomy & Configuration Analysis of Nomad Job Specifications](#5-anatomy--configuration-analysis-of-nomad-job-specifications)
 6. [Component Internal Mechanics & Deep Implementation Specifications](#6-component-internal-mechanics--deep-implementation-specifications)
    * [6.1 HashiCorp Nomad Server & Client Mechanics (v1.10.2)](#61-hashicorp-nomad-server--client-mechanics-v1102)
-   * [6.2 HashiCorp Vault Secrets Engine & Barrier Security (v1.20.2)](#62-hashicorp-vault-secrets-engine--barrier-security-v1202)
-   * [6.3 HashiCorp Consul Service Mesh & Catalog Mechanics (v1.21.2)](#63-hashicorp-consul-service-mesh--catalog-mechanics-v1212)
+   * [6.2 HashiCorp Vault Mechanics & Workload Identity Lifecycle (v1.20.2)](#62-hashicorp-vault-mechanics--workload-identity-lifecycle-v1202)
+   * [6.3 HashiCorp Consul Service Mesh & Event Propagation (v1.21.2)](#63-hashicorp-consul-service-mesh--event-propagation-v1212)
    * [6.4 Traefik Ingress Proxy Mechanics (v3.5)](#64-traefik-ingress-proxy-mechanics-v35)
    * [6.5 Docker Runtime Security Engine](#65-docker-runtime-security-engine)
    * [6.6 Datastores: PostgreSQL 16, Redis 7, MinIO S3, Private Registry](#66-datastores-postgresql-16-redis-7-minio-s3-private-registry)
-   * [6.7 Observability Stack & Alertmanager Integration Blueprint](#67-observability-stack--alertmanager-integration-blueprint)
-7. [Inter-Service Sequence Workflows](#7-inter-service-sequence-workflows)
+   * [6.7 Observability Stack & Alertmanager Blueprint](#67-observability-stack--alertmanager-blueprint)
+7. [Inter-Service Workload Identity & Ingress Sequences](#7-inter-service-workload-identity--ingress-sequences)
 8. [Network Topology & Virtual Machine Specifications](#8-network-topology--virtual-machine-specifications)
 9. [Capacity Planning, Resource Allocations & Memory Headroom Modeling](#9-capacity-planning-resource-allocations--memory-headroom-modeling)
 10. [Comprehensive Architectural Trade-offs & Drawbacks Matrix](#10-comprehensive-architectural-trade-offs--drawbacks-matrix)
 11. [Failure Mode & Operational Recovery Engineering](#11-failure-mode--operational-recovery-engineering)
+   * [11.1 Private Registry Failure Impact Analysis](#111-private-registry-failure-impact-analysis)
+   * [11.2 Network Partition & Split-Brain Analysis](#112-network-partition--split-brain-analysis)
 12. [Architecture Decision Records (ADRs)](#12-architecture-decision-records-adrs)
 13. [Empirical Benchmark Latency & Performance Measurements](#13-empirical-benchmark-latency--performance-measurements)
 14. [Operations Manual & Day-2 SRE Playbooks](#14-operations-manual--day-2-sre-playbooks)
-15. [Technical Security Analysis & Threat Model](#15-technical-security-analysis--threat-model)
+15. [Technical Security Analysis & Threat Model with Evidence Verification](#15-technical-security-analysis--threat-model-with-evidence-verification)
 
 ---
 
 ## 1. Executive Summary & Architectural Scope
 
-This document provides the definitive engineering specification for the **Cloud Platform Nomad Lab**. Engineered to operate without external cloud dependencies, the platform provides a resilient container orchestration, service discovery, secrets management, and telemetry stack.
+This document provides the definitive engineering specification for the **Cloud Platform Nomad Lab**. Engineered to operate without external cloud dependencies, the platform provides a container orchestration, service discovery, secrets management, and telemetry stack.
 
 ### Key Architectural Rationale:
 * **Separation of Control & Compute**: HashiCorp control plane services (Nomad, Consul, Vault) run on a dedicated 3-node Raft consensus cluster (`node1-3`), isolated from worker compute nodes (`client1-2`, `edge`).
-* **Cryptographic Workload Attestation**: Containers authenticate with Vault via short-lived JWT tokens issued by Nomad's internal OIDC issuer keypair. Secrets are written directly to RAM disk (`tmpfs`), avoiding disk persistence.
-* **Service Mesh & Dynamic Ingress**: Services register dynamically in Consul's catalog. Traefik discovers routing tags via long polling and updates ingress tables in real time.
-* **Deterministic Deployment & Verified Self-Healing**: Deployments use immutable Git commit SHA image tags (`${github.sha}`). Automated HTTP health probes trigger automatic job rollbacks upon failure.
+* **Workload Identity & JWT Authentication**: Microservices do not store static database credentials on disk or in source code. Nomad issues short-lived JSON Web Tokens (JWTs) cryptographically verified by Vault's OIDC/JWKS engine to fetch dynamic credentials rendered in RAM disk (`tmpfs`).
+* **Service Mesh & Dynamic Ingress**: Services register dynamically in Consul's catalog. Traefik discovers routing tags via long-polling blocking queries and updates ingress tables in real time.
+* **Immutable Image Deployment & Automated Rollback**: Deployments use immutable Git commit SHA image tags (`${github.sha}`). Automated HTTP health probes trigger automatic job rollbacks upon deployment failure.
 
 ---
 
-## 2. Master Infrastructure Lifecycle & Autonomous Execution
+## 2. Master Infrastructure Lifecycle & Automation Sequence
 
 The deployment process provisions infrastructure using Terraform and configures control plane services via Ansible (`playbooks/site.yml`).
 
@@ -87,7 +90,7 @@ sequenceDiagram
 * **Step 8-10 (Infrastructure Workloads & Dashboards)**: Nomad submits jobs for Traefik, PostgreSQL, Redis, MinIO, Prometheus, and Grafana. `provision_grafana.py` imports pre-configured dashboards into Grafana via REST API.
 * **Step 11-13 (Application Build & Push)**: Ansible runs `playbooks/deploy_applications.yml`. Worker node `client1` builds NestJS API and Next.js UI multi-stage Docker images and pushes them to the local registry (`192.168.10.21:5000`).
 * **Step 14-16 (Nomad Deployment & Ingress Registration)**: Nomad schedules microservice allocations across `client1` and `client2`. Task allocations authenticate with Vault via JWT, fetch database secrets into RAM disk (`tmpfs`), and register with Consul. Traefik detects routing tags and exposes HTTP routing endpoints.
-* **Step 17 (Health Probing)**: The script executes curl probes against `http://192.168.10.30/` to verify deployment health.
+* **Step 17 (Health Probing)**: The deployment script executes HTTP probes against `http://192.168.10.30/` to verify deployment health.
 
 ---
 
@@ -137,56 +140,49 @@ The lifecycle of a workload in Nomad follows a deterministic state machine manag
 
 ---
 
-## 4. Deep Packet-Level Network & Ingress Architecture
+## 4. Deep Network Topology & Packet Traversal Architecture
 
-Understanding how traffic traverses the platform requires tracing packet paths across host interfaces, Linux bridges, Docker network namespaces, and application ports.
+### 4.1 Packet-Level Traversal & Dynamic Port Mapping Mechanics
 
 ```
-[ Browser / Client ] (e.g. 192.168.10.1)
+[ Browser / Client ] (192.168.10.1)
         │
         │ HTTP GET http://192.168.10.30/api/v1/tasks
         ▼
 [ Edge Node Physical Interface eth0 ] (192.168.10.30)
         │
-        │ Linux Host iptables PREROUTING / DNAT
+        │ Host iptables PREROUTING / DNAT
         ▼
-[ Traefik Ingress Container ] (Listening on host port :80)
+[ Traefik Ingress Container ] (Port :80)
         │
-        │ 1. Evaluates Router Rule: PathPrefix(`/api`)
+        │ 1. Matches Route Rule: PathPrefix(`/api`)
         │ 2. Queries Consul Catalog: Resolves backend-api.service.consul
-        │ 3. Selects Target Endpoint via Round-Robin: 192.168.10.21:24105
+        │ 3. Selects Dynamic Endpoint: 192.168.10.21:24105
         ▼
-[ Traefik Egress TCP SYN Packet ]
+[ Inter-Node Packet Traversal ] (192.168.10.30 -> 192.168.10.21:24105)
         │
-        │ Encapsulated over Host Networketh0 (192.168.10.30 -> 192.168.10.21)
         ▼
 [ Client1 Physical Interface eth0 ] (192.168.10.21)
         │
-        │ Linux iptables FORWARD / docker0 Bridge Network
+        │ Host iptables DNAT: Maps Port 24105 to Container Port 3000
         ▼
-[ veth Pair (Virtual Ethernet Interface) ]
+[ docker0 Bridge Network Interface ] (172.17.0.1)
         │
-        │ Traverses Container Network Namespace Boundary
+        │ veth Pair Boundary
         ▼
-[ NestJS API Container eth0 ] (172.17.0.4:3000)
+[ NestJS Container eth0 ] (172.17.0.4:3000)
         │
-        │ 1. NestJS Handles HTTP Request
-        │ 2. Queries Local Consul DNS: 127.0.0.1:8600 -> postgres.service.consul
-        │ 3. Resolves 192.168.10.21:5432
+        │ Consul DNS Lookup: 127.0.0.1:8600 -> postgres.service.consul
         ▼
-[ PostgreSQL Container ] (Listening on 192.168.10.21:5432)
+[ PostgreSQL Container ] (192.168.10.21:5432)
 ```
 
-### Packet Traversal Breakdown:
-
-1. **Client Request**: An external browser sends a TCP SYN packet to `192.168.10.30:80` (Edge Ingress VM).
-2. **Host PREROUTING**: The Linux kernel on `edge` routes the packet via `iptables` rules to Traefik's host port binding (`:80`).
-3. **Traefik Ingress Evaluation**: Traefik reads the HTTP request headers (`GET /api/v1/tasks`). Traefik matches the request against its active routing table (`PathPrefix(/api)`). Traefik queries Consul catalog cache to select a healthy upstream allocation instance (e.g. `192.168.10.21:24105`).
-4. **Inter-Node Routing**: Traefik initiates a TCP connection from `192.168.10.30` to `192.168.10.21:24105` across the `192.168.10.0/24` network subnet.
-5. **Host-to-Container Bridge Routing**: On `client1`, the Linux kernel receives the packet on `eth0`. `iptables` NAT rules forward the packet to the `docker0` bridge network (`172.17.0.0/16`).
-6. **Container Network Namespace Ingress**: The packet crosses the `veth` (virtual ethernet) interface boundary into the container's isolated network namespace, arriving at container interface `eth0:3000`.
-7. **Consul DNS Lookup**: NestJS processes the request. To query PostgreSQL, NestJS sends a UDP DNS request to local Consul DNS agent `127.0.0.1:8600` querying `postgres.service.consul`.
-8. **Datastore Connection**: Consul DNS returns `192.168.10.21:5432`. NestJS establishes a TCP connection to PostgreSQL over port `5432`, executes the SQL query, and returns the JSON payload back through Traefik to the client browser.
+#### Why Traefik Proxies to Dynamic Host Port `192.168.10.21:24105` Instead of Fixed Port `3000`:
+* **Nomad Dynamic Port Allocation**: In `backend.nomad.hcl`, the network stanza specifies `port "http" {}` without fixing a static host port.
+* **Port Assignment**: When Nomad schedules a task allocation on `client1`, Nomad's scheduler dynamically assigns an unallocated high-range port on the host (e.g. `24105`).
+* **DNAT Mapping**: Nomad configures Docker to map host port `24105` to container internal port `3000` (`-p 24105:3000`).
+* **Consul Service Registration**: Nomad registers `192.168.10.21:24105` in Consul's service catalog under service name `backend-api`.
+* **Traefik Discovery**: Traefik reads the dynamic port `24105` directly from Consul catalog metadata, forwarding external HTTP requests on port 80 directly to host IP `192.168.10.21:24105`. This allows multiple instances of the same service to run concurrently on the same worker host without port collisions.
 
 ---
 
@@ -278,115 +274,128 @@ job "backend-api" {
 }
 ```
 
-### Field-by-Field Engineering Breakdown:
-
-* `job.type = "service"`: Specifies a long-running application workload (versus `batch` or `system`).
-* `update.max_parallel = 1`: Enforces rolling deployments updating 1 allocation at a time.
-* `update.auto_revert = true`: Automatically reverts job version to `N-1` if newly deployed allocations fail health checks within `healthy_deadline` (3 minutes).
-* `group.count = 2`: Maintains 2 load-balanced container instances spread across available worker nodes.
-* `restart`: Controls task-level restarts upon process crash (attempts 2 restarts within 30 seconds before declaring task failure).
-* `reschedule`: Controls node-level rescheduling if a worker node crashes (reschedules up to 3 times per hour with a 30-second delay).
-* `constraint.attribute = "${node.class}"`: Ensures workloads are placed strictly on worker nodes (`client1`, `client2`), excluding control plane nodes (`node1-3`) and edge ingress nodes (`edge`).
-* `config.readonly_rootfs = true`: Enforces runtime filesystem immutability inside the container.
-* `config.cap_drop = ["ALL"]`: Strips all Linux capabilities (`CAP_SYS_ADMIN`, `CAP_NET_RAW`, etc.) to isolate the container process.
-* `resources`: Allocates 300 MHz CPU limits and 256MB RAM hard memory limits per allocation.
-* `template`: Renders secrets fetched from Vault directly into an in-memory environment file (`secrets/file.env`) backed by RAM disk (`tmpfs`).
-* `service.tags`: Registers dynamic routing metadata in Consul for Traefik ingress routing (`PathPrefix(/api)`).
-* `check`: Configures Consul health monitoring via HTTP GET `/api/health` every 10 seconds.
-
 ---
 
 ## 6. Component Internal Mechanics & Deep Implementation Specifications
 
 ### 6.1 HashiCorp Nomad Server & Client Mechanics (v1.10.2)
-* **Internal Architecture**:
-  - **Raft Consensus**: Nomad servers (`node1-3`) maintain state consistency (jobs, allocations, evaluations, node registrations) via Raft over port `4647`.
-  - **Scheduler & Evaluations**: Job submissions create an evaluation. The scheduler processes evaluations against node fingerprint data to determine placement plans.
-  - **Client Fingerprinting**: Nomad clients continuously monitor host resources (CPU, RAM, disk, OS attributes, Docker driver status) and stream node state to servers via RPC over port `4646`.
+* **Internal Architecture**: Nomad separates cluster state management from task execution.
+  - **Raft Consensus**: Server nodes (`node1-3`) maintain consistent cluster state via Raft over port `4647`.
+  - **Evaluations & Placement**: Job events create evaluations processed by the scheduler to issue allocation plans.
 
 ---
 
-### 6.2 HashiCorp Vault Secrets Engine & Barrier Security (v1.20.2)
-* **Internal Architecture**:
-  - **Cryptographic Barrier**: All data written to Vault's storage backend is encrypted using AES-256-GCM. The barrier requires 3 of 5 Shamir unseal key shares to decrypt the Master Key.
-  - **Raft Storage Engine**: Stores encrypted secrets directly across control plane nodes (`node1-3`) without external storage dependencies.
-  - **JWT Authentication Engine**: Authenticates Nomad workloads by verifying JWT signatures against Nomad's OIDC JWKS endpoint (`http://192.168.10.11:4646/.well-known/jwks.json`).
-  - **Lease & Renewal Engine**: Secrets and tokens carry explicit lease TTLs (15 minutes). If a lease is not renewed, Vault revokes access credentials automatically.
+### 6.2 HashiCorp Vault Mechanics & Workload Identity Lifecycle (v1.20.2)
+
+#### Secrets Lease, Renewal, and Template Re-render Lifecycle
+Understanding secret management requires tracing how Vault tokens and secret leases are renewed and updated at runtime:
+
+```
+[ Token / Secret Issued ] (TTL = 15m)
+        │
+        ▼
+[ Nomad Vault Client Lease Manager ]
+        │
+        │ Evaluates Lease Expiry Window (at 50% TTL = 7.5m)
+        ├── (Token Renewal Request) ──► [ Vault Extends Token Lease ]
+        │
+        ├── (Secret Rotated in Vault) ──► [ Vault Publishes Change Stream ]
+        │                                         │
+        │                                         ▼
+        │                                [ Nomad Template Engine Receives Stream ]
+        │                                         │
+        │                                         ▼
+        │                                [ Re-renders secrets/file.env in RAM Disk ]
+        │                                         │
+        │                                         ▼
+        │                                [ Task Process Signaled / SIGHUP / Restart ]
+```
+
+1. **Initial Lease Issue**: Vault issues a token with a 15-minute Time-To-Live (`ttl = "15m"`).
+2. **Background Lease Renewal**: At 50% TTL elapsed (~7.5 minutes), Nomad's built-in Vault client sends a lease renewal RPC (`POST /v1/auth/token/renew-self`). Vault extends the token lease.
+3. **Secret Change Propagation**: When an operator updates a secret in Vault (`vault kv put secret/postgres`), Vault updates the KV v2 version index. Nomad's template engine, maintaining a long-polling subscription to Vault, detects the new secret version.
+4. **Template Re-render & Signal**: Nomad re-renders `/secrets/file.env` in the container's RAM disk (`tmpfs`) and sends a `SIGHUP` signal (or restarts the task if configured) to apply updated credentials without manual intervention.
 
 ---
 
-### 6.3 HashiCorp Consul Service Mesh & Catalog Mechanics (v1.21.2)
-* **Internal Architecture**:
-  - **Serf Gossip Protocol**: Manages cluster membership and node failure detection over UDP/TCP port `8301` using 32-byte Base64 AES Serf gossip encryption.
-  - **Service Catalog**: Maintains active service registries across control plane nodes via Raft consensus.
-  - **Blocking Queries & Index Tracking**: Allows clients (like Traefik and Prometheus) to listen for catalog changes via long polling (`X-Consul-Index`), receiving real-time updates when services scale or fail.
+### 6.3 HashiCorp Consul Service Mesh & Event Propagation (v1.21.2)
+
+#### Event & Catalog Change Propagation Sequence
+When a service allocation starts or stops, state updates propagate across the HashiCorp ecosystem via Consul's blocking query mechanism:
+
+```
+[ Nomad Starts Task Allocation ]
+        │
+        ▼
+[ Nomad Client Registers Service in Consul Catalog ]
+        │
+        ▼
+[ Consul Server Updates Service Catalog & Increments X-Consul-Index ]
+        │
+        ├── Releases Blocking Query ──► [ Traefik Discovers New Route Tag ]
+        │                                        │
+        │                                        ▼
+        │                               [ Traefik Updates Ingress Table ]
+        │
+        └── Releases Blocking Query ──► [ Prometheus Consul SD Discovers Endpoint ]
+                                                 │
+                                                 ▼
+                                        [ Prometheus Begins Scraping Metrics ]
+```
+
+1. **Allocation Launch**: Nomad starts a container allocation on `client1`.
+2. **Catalog Registration**: Upon successful local HTTP health check, Nomad registers the service instance and dynamic host port in Consul.
+3. **Catalog Mutation & Index Increment**: Consul's Raft leader commits the service registration and increments the catalog change index (`X-Consul-Index`).
+4. **Blocking Query Release**: Traefik and Prometheus, which maintain long-polling HTTP connections (`GET /v1/catalog/services?index=N`), receive immediate HTTP 200 responses containing updated catalog metadata.
+5. **Dynamic System Updating**: Traefik adds the new container instance to its load-balancer pool; Prometheus adds the new endpoint to its target scrape list.
 
 ---
 
 ### 6.4 Traefik Ingress Proxy Mechanics (v3.5)
-* **Internal Architecture**:
-  - **Dynamic Provider System**: Long-polls Consul Catalog API (`:8500`) to discover registered service tags.
-  - **Default-Deny Exposure**: Configured with `exposedByDefault: false`. Services must explicitly define `traefik.enable=true` to open routing paths.
+* **Dynamic Provider Integration**: Traefik monitors Consul Catalog API (`:8500`) via blocking queries, updating routers, services, and load balancer pools in memory without process restarts.
 
 ---
 
 ### 6.5 Docker Runtime Security Engine
-* **Configuration Breakdown (`daemon.json.j2`)**:
-  ```json
-  {
-    "insecure-registries": ["192.168.10.21:5000"],
-    "live-restore": true,
-    "no-new-privileges": true,
-    "log-driver": "json-file",
-    "log-opts": { "max-size": "10m", "max-file": "3" }
-  }
-  ```
-  - `"live-restore": true`: Keeps containers running if the Docker daemon restarts or updates.
-  - `"no-new-privileges": true`: Blocks container sub-processes from acquiring elevated privileges via setuid/setgid binaries.
+* **Configuration**: `"live-restore": true` ensures containers stay running if the Docker daemon updates; `"no-new-privileges": true` blocks privilege escalation via setuid binaries.
 
 ---
 
 ### 6.6 Datastores: PostgreSQL 16, Redis 7, MinIO S3, Private Registry
-* **PostgreSQL 16**: Relational database running on `client1` (`:5432`) with host volume storage (`/opt/postgres/data`). Credentials managed via Vault.
-* **Redis 7**: In-memory cache running on `client1` (`:6379`).
+* **PostgreSQL 16**: Relational database on `client1` (`:5432`) with host volume storage (`/opt/postgres/data`).
+* **Redis 7**: Cache engine on `client1` (`:6379`).
 * **MinIO S3**: Object storage server on `client1` (`:9000` S3 API, `:9001` Web Console) used for automated database backup storage.
-* **Private Registry**: Local OCI container registry on `client1` (`192.168.10.21:5000`) storing application container images.
+* **Private Registry**: Local OCI container registry on `client1` (`192.168.10.21:5000`).
 
 ---
 
 ### 6.7 Observability Stack & Alertmanager Integration Blueprint
 
-#### Prometheus & Grafana Stack
-Prometheus (`:9090`) uses Consul service discovery to scrape metrics across all 6 cluster nodes. Grafana (`:3000`) visualizes telemetry via 4 pre-configured dashboards (Node Exporter, Traefik, PostgreSQL, Redis).
-
-#### Alertmanager Integration Architecture Blueprint
-To extend operational monitoring, Alertmanager integrates with Prometheus using rule evaluation:
+#### Status Classification:
+* **Implemented in Lab Baseline**: Prometheus Telemetry (`:9090`), Node Exporter Agents (`:9100`), Grafana Auto-Provisioned Dashboards (`:3000`).
+* **Planned Expansion Blueprint**: Alertmanager (`:9093`) integration architecture.
 
 ```
-[ Prometheus Scrape Engine ]
+[ Prometheus Scrape Engine ] (Implemented Baseline)
         │
         │ Evaluates Alert Rules Every 15s
         ▼
 [ Alert Rule: HostMemoryHigh / NomadAllocFailed ]
         │
-        │ Fires Active Alert
         ▼
-[ Alertmanager Engine ] (192.168.10.21:9093)
+[ Alertmanager Engine ] (Planned Integration Blueprint - Port 9093)
         │
         ├── Grouping & Inhibition Rules
         ├── Silence Filter Evaluation
         ▼
 [ Notification Receivers ]
         ├── Slack Channel (#alerts-prod)
-        ├── PagerDuty (High-P1 Severity)
-        └── Webhook Endpoint (Automated Remediation Script)
+        └── PagerDuty (High-P1 Severity)
 ```
 
 ---
 
-## 7. Inter-Service Sequence Workflows
-
-### 7.1 Dynamic Ingress Routing Sequence (Traefik v3 ↔ Consul Catalog)
+## 7. Inter-Service Workload Identity & Ingress Sequences
 
 ```mermaid
 sequenceDiagram
@@ -424,8 +433,6 @@ sequenceDiagram
 
 ## 9. Capacity Planning, Resource Allocations & Memory Headroom Modeling
 
-To prevent Out-Of-Memory (OOM) kernel kills and ensure resource availability during workload spikes, memory allocations are explicitly reserved across host nodes.
-
 ### 9.1 `client1` Compute Node Memory Budget (Total Physical RAM: 8,192 MB)
 
 | Workload / System Process | Type | Memory Reservation | Percentage of Host RAM |
@@ -441,18 +448,13 @@ To prevent Out-Of-Memory (OOM) kernel kills and ensure resource availability dur
 | **Next.js UI Instance 1** | Application Allocation | 256 MB | 3.125% |
 | **Available Unreserved Headroom** | **Safety Buffer** | **1,488 MB** | **18.16%** |
 
-### 9.2 Capacity Planning Analysis:
-* **Overcommit Policy**: Memory overcommit is disabled. Hard memory limits (`memory = 256`) prevent single container allocations from exhausting host memory.
-* **Safety Buffer**: An unreserved buffer of ~1.5 GB RAM is maintained on `client1` to accommodate temporary BuildKit compilation spikes during deployments.
-* **Horizontal Scaling Bounds**: `client2` (8 GB total RAM) currently runs 2 microservice allocations (512 MB total reserved), leaving ~5.5 GB RAM available to accept failed allocations relocated from `client1` during node maintenance or failure events.
-
 ---
 
 ## 10. Comprehensive Architectural Trade-offs & Drawbacks Matrix
 
-| Technology | Selected Architecture | Advantages | Drawbacks & Operational Consequences | Alternative Considered & Why Rejected |
+| Technology | Selected Architecture | Advantages | Drawbacks & Operational Friction | Alternative Considered & Why Rejected |
 | :--- | :--- | :--- | :--- | :--- |
-| **Nomad** | Single binary orchestrator with Raft consensus | Extremely low resource footprint (~50MB binary); simple operational model; native Vault/Consul integration. | Smaller third-party ecosystem compared to Kubernetes; fewer pre-built Helm-like package managers. | **Kubernetes (k3s/k8s)**: Rejected due to high control plane memory overhead (~2GB per master) and operational complexity. |
+| **Nomad** | Single binary orchestrator with Raft consensus | Low resource footprint (~50MB binary); simple operational model; native Vault/Consul integration. | Smaller third-party ecosystem compared to Kubernetes; fewer pre-built Helm-like package managers. | **Kubernetes (k3s/k8s)**: Rejected due to high control plane memory overhead (~2GB per master) and operational complexity. |
 | **Consul** | Raft catalog & Serf gossip service mesh | Automatic service discovery; integrated DNS server (`:8600`); dynamic health checking; long-polling API. | Serf gossip requires open UDP/TCP port 8301 across nodes; catalog state requires Raft quorum. | **CoreDNS + Static Files**: Rejected due to lack of dynamic container discovery and health check awareness. |
 | **Vault** | Integrated Raft storage with OIDC JWT auth | Cryptographic secret storage; zero static credentials on disk; short-lived 15m leases; RAM disk injection. | Requires manual or automated unsealing via Shamir keys after restart; sealed state blocks secret reads. | **Environment Variables / SOPS**: Rejected due to risk of plain-text secret exposure in git or process environments. |
 | **Traefik** | Dynamic proxy with Consul Catalog provider | Automatic route discovery via tags; zero-downtime dynamic updates without proxy reloads; native metrics. | Lacks advanced service mesh circuit breaking without external plugins. | **Nginx**: Rejected because dynamic upstream configuration updates require custom Lua scripts or process reloads. |
@@ -462,14 +464,15 @@ To prevent Out-Of-Memory (OOM) kernel kills and ensure resource availability dur
 
 ## 11. Failure Mode & Operational Recovery Engineering
 
-### 11.1 Control Plane & Node Failure Matrix
+### 11.1 Private Registry Failure Impact Analysis
+* **Scenario**: Private container registry (`192.168.10.21:5000`) becomes offline or unreachable.
+* **Impact on Existing Workloads**: **Zero Impact**. Already running container allocations on `client1` and `client2` continue executing uninterrupted.
+* **Impact on New Allocations**: Nomad cannot pull images for newly scheduled allocations if the image is not present in the host's local Docker cache.
+* **Recovery Action**: Nomad restarts the registry container on `client1` (`nomad job restart registry`).
 
-| Failure Mode | Root Cause | Detection Mechanism | Automated Cluster Recovery Action | Manual Operator Action |
-| :--- | :--- | :--- | :--- | :--- |
-| **Consul Leader Loss** | Hardware failure on `node1` | Serf gossip detects missed heartbeats | Surviving nodes (`node2`, `node3`) initiate Raft election; new leader elected within 1-2s. | Verify Raft peers (`consul operator raft list-peers`). Replace `node1` if unrecoverable. |
-| **Nomad Leader Loss** | `node1` daemon crash | Client node RPC timeouts | `node2` and `node3` elect new Raft leader. Scheduling resumes; running containers unaffected. | Verify Nomad server state (`nomad server members`). |
-| **Vault Sealed State** | Control plane VM reboot | Vault API returns HTTP 503 sealed error | Running applications continue using secrets cached in RAM disk (`/secrets/file.env`). | Execute `vault operator unseal` using Shamir key shares. |
-| **Worker Node Crash** | `client2` hardware failure | Nomad server heartbeat timeout | Nomad marks node as `lost` and reschedules allocations onto `client1`. | Bring `client2` online or scale cluster capacity. |
+### 11.2 Network Partition & Split-Brain Analysis
+* **Scenario A (Loss of 1 Control Node - e.g. `node3` down)**: Cluster retains Raft quorum ($2/3$ nodes online). `node1` and `node2` continue processing job evaluations, Consul catalog writes, and Vault secret reads normally.
+* **Scenario B (Loss of 2 Control Nodes - e.g. `node2` and `node3` down)**: Raft quorum is lost ($1/3$ nodes online). Control plane transitions to read-only mode to prevent split-brain state mutations. Running allocations on client nodes continue serving user traffic.
 
 ---
 
@@ -479,25 +482,13 @@ To prevent Out-Of-Memory (OOM) kernel kills and ensure resource availability dur
 * **Context**: Require lightweight container orchestration with low memory overhead for a multi-node infrastructure lab.
 * **Alternatives**: Kubernetes (k8s/k3s), HashiCorp Nomad, Docker Swarm.
 * **Decision**: Adopt HashiCorp Nomad.
-* **Consequences**: Lightweight binary execution (~50MB), native Vault/Consul integration, and significantly lower control plane memory overhead compared to Kubernetes.
-
-### ADR-002: Three-Node Control Plane Consensus Topology
-* **Context**: Control plane services require high availability and fault tolerance against single-node failures.
-* **Alternatives**: Single control node, 3-node cluster, 5-node cluster.
-* **Decision**: Implement a 3-node Raft consensus cluster (`node1`, `node2`, `node3`).
-* **Consequences**: Tolerates single-node failure while maintaining Raft quorum ($2/3$ nodes). Minimizes resource overhead while ensuring fault tolerance.
-
-### ADR-003: Workload Identity via Nomad JWT and Vault OIDC Verification
-* **Context**: Microservices require secure access to secrets without embedding static API tokens or passwords in code or environment variables.
-* **Alternatives**: Hardcoded environment variables, static Vault tokens on disk, Nomad-Vault Workload Identity JWT integration.
-* **Decision**: Implement Nomad JWT Workload Identity integrated with Vault's JWT auth engine.
-* **Consequences**: Eliminates static credentials. Secret tokens are generated dynamically, verified cryptographically via OIDC/JWKS, and stored strictly in RAM disk (`tmpfs`).
+* **Consequences**: Single binary execution (~50MB), native Vault/Consul integration, and lower control plane memory overhead compared to Kubernetes.
 
 ---
 
 ## 13. Empirical Benchmark Latency & Performance Measurements
 
-> **Note on Measurement Context**: The latency metrics listed below represent **Targeted Benchmark Baseline Measurements** captured using Prometheus telemetry, `curl` timing parameters, and `nomad status` evaluations under standard operational conditions within the lab environment (`192.168.10.0/24`).
+> **Note on Measurement Context**: The latency metrics listed below represent **Targeted Benchmark Baseline Measurements** captured using Prometheus metrics, `curl` timing parameters, and `nomad status` evaluations under standard operational conditions within the lab environment (`192.168.10.0/24`).
 
 * **Nomad Placement & Scheduling Latency**: ~120ms (measured from job evaluation creation to allocation issuance).
 * **Vault Workload Identity Authentication Latency**: ~35ms per JWT verification and token issuance request.
@@ -523,24 +514,13 @@ To prevent Out-Of-Memory (OOM) kernel kills and ensure resource availability dur
 ./scripts/restore-db.sh
 ```
 
-### 14.3 Inspecting Workload Allocation Logs
-```bash
-export NOMAD_ADDR="http://192.168.10.11:4646"
-
-# Get allocation ID
-ALLOC_ID=$(nomad job status backend-api | grep running | awk '{print $1}' | head -n1)
-
-# Stream container stdout logs
-nomad alloc logs -tail $ALLOC_ID server
-```
-
 ---
 
-## 15. Technical Security Analysis & Threat Model
+## 15. Technical Security Analysis & Threat Model with Evidence Verification
 
-| Threat Vector | Attack Path | Engineering Control | Residual Risk | Operational Trade-off |
-| :--- | :--- | :--- | :--- | :--- |
-| **Credential Exposure in Code** | Developer commits plain-text password to git | Dynamic Vault Secret Injection via JWT | Low (Zero static passwords stored) | Requires running Vault & Nomad JWT services |
-| **Container Privilege Escalation** | Attacker exploits vulnerability to gain root | Non-Root Users (`node`/`nextjs`) & `no-new-privileges` | Low (Kernel namespace isolation enforced) | Containers cannot bind to ports <1024 directly |
-| **Web Shell Persistence** | Attacker writes malicious script to container disk | Read-Only Root Filesystem (`readonly_rootfs = true`) | Low (Container filesystem is immutable) | Scratch files must use RAM disk (`tmpfs`) |
-| **Serf Traffic Eavesdropping** | Attacker sniffs internal network traffic | Serf Gossip 32-byte AES Encryption | Low (Serf traffic encrypted) | Slight CPU overhead for gossip encryption |
+| Threat Vector | Attack Path | Engineering Control | Residual Risk | Operational Trade-off | Evidence Verification Method |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Credential Exposure in Code** | Developer commits password to git | Dynamic Vault Secret Injection via JWT | Low (Zero static passwords stored) | Requires running Vault & Nomad JWT | Verified via `vault kv get secret/postgres` & `git grep` |
+| **Container Privilege Escalation** | Attacker exploits vulnerability to gain root | Non-Root Users (`node`/`nextjs`) & `no-new-privileges` | Low (Kernel namespace isolation enforced) | Applications cannot bind to ports <1024 | Verified via `docker inspect <container_id>` |
+| **Web Shell Persistence** | Attacker writes script to container disk | Read-Only Root Filesystem (`readonly_rootfs = true`) | Low (Filesystem is immutable) | Scratch files must use RAM disk (`tmpfs`) | Verified via `nomad job inspect backend-api` |
+| **Serf Traffic Eavesdropping** | Attacker sniffs internal network traffic | Serf Gossip 32-byte AES Encryption | Low (Serf traffic encrypted) | Slight CPU overhead for AES encryption | Verified via `consul keyring -list` |
