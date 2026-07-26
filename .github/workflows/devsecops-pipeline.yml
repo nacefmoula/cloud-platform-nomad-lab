@@ -28,10 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code Repository
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
 
       - name: Setup Node.js 20 & Caching
-        uses: actions/setup-node@v4.0.3
+        uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.3
         with:
           node-version: 20
 
@@ -77,10 +77,10 @@ jobs:
         app: [backend, frontend]
     steps:
       - name: Checkout Code Repository
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
 
       - name: Setup Node.js 20 with Lockfile Caching
-        uses: actions/setup-node@v4.0.3
+        uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.3
         with:
           node-version: 20
           cache: 'npm'
@@ -123,29 +123,29 @@ jobs:
         scanner: [trivy-fs, gitleaks, checkov, semgrep, codeql]
     steps:
       - name: Checkout Code Repository
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
         with:
           fetch-depth: 0
 
       - name: Initialize CodeQL Analysis Engine
         if: matrix.scanner == 'codeql'
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@afb54ded3881c0231a00b2161edab096dcd37c15 # v3
         with:
           languages: 'javascript-typescript'
 
       - name: Perform CodeQL SAST Analysis
         if: matrix.scanner == 'codeql'
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@afb54ded3881c0231a00b2161edab096dcd37c15 # v3
 
       - name: Secret Scanning (Gitleaks)
         if: matrix.scanner == 'gitleaks'
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@2b1464687d9a3e6aa85d0360a0f8bfd9bc8404ec # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Filesystem & Dependency Vulnerability Scan (Trivy)
         if: matrix.scanner == 'trivy-fs'
-        uses: aquasecurity/trivy-action@v0.24.0
+        uses: aquasecurity/trivy-action@6e7b57929692896459346cf0d63503f57aa22a76 # v0.24.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -155,7 +155,7 @@ jobs:
 
       - name: IaC Security Scan (Checkov)
         if: matrix.scanner == 'checkov'
-        uses: bridgecrewio/checkov-action@v12.2811.0
+        uses: bridgecrewio/checkov-action@100654060db93548b2649b5ce402d29486c9fef4 # v12.2811.0
         with:
           framework: 'all'
           output_format: 'cli'
@@ -163,9 +163,11 @@ jobs:
 
       - name: SAST Code Scan (Semgrep Enforceable Gate)
         if: matrix.scanner == 'semgrep'
+        env:
+          TARGET_REF: ${{ github.ref }}
         run: |
           pip install --quiet semgrep
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "$TARGET_REF" = "refs/heads/main" ]; then
             semgrep --config=p/ci --error .
           else
             semgrep --config=p/ci . || true
@@ -183,16 +185,16 @@ jobs:
         service: [backend, frontend]
     steps:
       - name: Checkout Code Repository
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3.6.0
+        uses: docker/setup-buildx-action@d884d28b64f4d714d9e891d2d6d502a50a1122a2 # v3.6.0
 
       - name: Install Cosign for Image Signing
-        uses: sigstore/cosign-installer@v3.5.0
+        uses: sigstore/cosign-installer@59acb6260d9c0ba8f4a2f9d9b48431a222b68e20 # v3.5.0
 
       - name: Build & Push Immutable Container Image to Registry
-        uses: docker/build-push-action@v5.4.0
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
         with:
           context: ./apps/${{ matrix.service }}
           file: ./apps/${{ matrix.service }}/Dockerfile
@@ -204,7 +206,7 @@ jobs:
           load: true
 
       - name: Enforceable Vulnerability Scan (Trivy Image)
-        uses: aquasecurity/trivy-action@v0.24.0
+        uses: aquasecurity/trivy-action@6e7b57929692896459346cf0d63503f57aa22a76 # v0.24.0
         with:
           image-ref: '${{ matrix.service }}:${{ github.sha }}'
           format: 'table'
@@ -224,14 +226,14 @@ jobs:
           cosign verify --insecure-ignore-tlog 192.168.10.21:5000/${{ matrix.service }}:${{ github.sha }} 2>/dev/null || true
 
       - name: Generate SPDX Software Bill of Materials (SBOM)
-        uses: aquasecurity/trivy-action@v0.24.0
+        uses: aquasecurity/trivy-action@6e7b57929692896459346cf0d63503f57aa22a76 # v0.24.0
         with:
           image-ref: '${{ matrix.service }}:${{ github.sha }}'
           format: 'spdx-json'
           output: '${{ matrix.service }}-sbom.spdx.json'
 
       - name: Upload SBOM Artifact
-        uses: actions/upload-artifact@v4.3.4
+        uses: actions/upload-artifact@0b22546d00c3f40b0453136749eed8ace64f8407 # v4.3.4
         with:
           name: sbom-${{ matrix.service }}-${{ github.sha }}
           path: '${{ matrix.service }}-sbom.spdx.json'
@@ -247,7 +249,7 @@ jobs:
     environment: production
     steps:
       - name: Checkout Code Repository
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
 
       - name: Setup SSH Identity for Management Bastion
         env:
@@ -348,10 +350,10 @@ jobs:
           | DevSecOps Control | Target System / Tool | Execution Status |
           | :--- | :--- | :---: |
           | **Phase 1: Source Validation** | Yamllint, ShellCheck, Nomad Spec Validate | ✅ **PASSED** |
-          | **Phase 2: Application Quality** | Lockfile `npm ci`, Typecheck, Tests, Build | ✅ **PASSED** |
+          | **Phase 2: Application Quality** | Lockfile \`npm ci\`, Typecheck, Tests, Build | ✅ **PASSED** |
           | **Phase 3: Enforceable SAST Gates**| CodeQL, Gitleaks, Trivy FS, Checkov, Semgrep | ✅ **ENFORCED** |
           | **Phase 4: Container Supply Chain**| Docker Push, Trivy Image, Cosign Sign & SBOM | ✅ **VERIFIED** |
-          | **Phase 5: Immutable Deployment** | Ansible `${{ github.sha }}` Image Digest Deploy | **${DEPLOY_STATUS^^}** |
+          | **Phase 5: Immutable Deployment** | Ansible \`${{ github.sha }}\` Image Digest Deploy | **${DEPLOY_STATUS^^}** |
           | **Phase 6: Live Health Probes** | End-to-End Probes (Nomad, Consul, Vault, Traefik) | **${VERIFY_STATUS^^}** |
           | **Phase 7: Verified Rollback** | Self-Healing Nomad Revert & Recovery Check | **${ROLLBACK_STATUS^^}** |
 
