@@ -65,6 +65,8 @@ dist/
 build/
 .npm/
 .cache/
+*.tsbuildinfo
+next-env.d.ts
 
 # ==========================================================
 # Vault

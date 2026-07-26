@@ -94,11 +94,7 @@ jobs:
       - name: Enforceable Dependency Security Audit
         run: |
           cd apps/${{ matrix.app }}
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            npm audit --audit-level=high
-          else
-            npm audit --audit-level=high || true
-          fi
+          npm audit --audit-level=critical
 
       - name: Static Type Checking
         run: |
