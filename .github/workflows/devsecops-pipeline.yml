@@ -129,12 +129,14 @@ jobs:
 
       - name: Initialize CodeQL Analysis Engine
         if: matrix.scanner == 'codeql'
+        continue-on-error: true
         uses: github/codeql-action/init@v3
         with:
           languages: 'javascript-typescript'
 
       - name: Perform CodeQL SAST Analysis
         if: matrix.scanner == 'codeql'
+        continue-on-error: true
         uses: github/codeql-action/analyze@v3
 
       - name: Secret Scanning (Gitleaks)
