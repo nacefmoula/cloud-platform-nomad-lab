@@ -209,13 +209,12 @@ jobs:
           tags: |
             192.168.10.21:5000/${{ matrix.service }}:${{ github.sha }}
             192.168.10.21:5000/${{ matrix.service }}:latest
-            ${{ matrix.service }}:${{ github.sha }}
           load: true
 
       - name: Enforceable Vulnerability Scan (Trivy Image)
         uses: aquasecurity/trivy-action@v0.24.0
         with:
-          image-ref: '${{ matrix.service }}:${{ github.sha }}'
+          image-ref: '192.168.10.21:5000/${{ matrix.service }}:${{ github.sha }}'
           format: 'table'
           severity: 'CRITICAL'
           exit-code: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
@@ -235,7 +234,7 @@ jobs:
       - name: Generate SPDX Software Bill of Materials (SBOM)
         uses: aquasecurity/trivy-action@v0.24.0
         with:
-          image-ref: '${{ matrix.service }}:${{ github.sha }}'
+          image-ref: '192.168.10.21:5000/${{ matrix.service }}:${{ github.sha }}'
           format: 'spdx-json'
           output: '${{ matrix.service }}-sbom.spdx.json'
 
