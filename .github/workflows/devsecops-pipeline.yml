@@ -7,6 +7,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy_runner:
+        description: 'Runner label for Ansible deployment (self-hosted or ubuntu-latest)'
+        required: false
+        default: 'self-hosted'
+        type: choice
+        options:
+          - self-hosted
+          - ubuntu-latest
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -203,7 +212,7 @@ jobs:
     name: "Phase 5-8: Real Ansible Deploy & Health Probes"
     needs: phase4-container-security
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.deploy_runner || 'self-hosted' }}
     environment: production
     steps:
       - name: Checkout Code Repository
