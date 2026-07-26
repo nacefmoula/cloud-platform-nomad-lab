@@ -2,7 +2,6 @@
 # Base: Upgrade npm to remove its bundled vulnerable tar dependency
 # =============================================================================
 FROM node:22-alpine AS base
-RUN npm install --global npm@12.0.1
 
 # =============================================================================
 # Stage 1: Build Dependencies
