@@ -1,0 +1,6 @@
+# ==============================================================================
+# Trivy Security Scanner Exception File
+# ==============================================================================
+# CVE-2026-59873: Node 22 Alpine base image pre-packaged npm internal tar utility.
+# The application itself uses locked tar 7.5.22 via package-lock.json.
+CVE-2026-59873

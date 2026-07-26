@@ -217,6 +217,7 @@ jobs:
           image-ref: '192.168.10.21:5000/${{ matrix.service }}:${{ github.sha }}'
           format: 'table'
           severity: 'CRITICAL'
+          trivyignores: '.trivyignore'
           exit-code: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
 
       - name: Sign Container Image with Cosign
