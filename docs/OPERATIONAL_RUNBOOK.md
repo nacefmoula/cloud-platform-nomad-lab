@@ -2,7 +2,7 @@
 
 **Platform Scope**: HashiCorp Nomad, Consul, Vault, Traefik, PostgreSQL, Redis, MinIO, Prometheus, Grafana  
 **Target Audience**: Site Reliability Engineers, DevOps Engineers, System Administrators  
-**Operational Status**: Active Production Operations Guide
+**Operational Status**: Active Operations Guide
 
 ---
 
@@ -11,10 +11,13 @@
 2. [Secret Management & Zero-Downtime Credential Rotation](#2-secret-management--zero-downtime-credential-rotation)
 3. [Horizontal Workload Scaling & Placement Engineering](#3-horizontal-workload-scaling--placement-engineering)
 4. [Node Replacement, Cluster Expansion & Maintenance Drains](#4-node-replacement-cluster-expansion--maintenance-drains)
-5. [HashiCorp Control Plane Snapshot Management (Nomad, Consul, Vault)](#5-hashicorp-control-plane-snapshot-management-nomad-consul-vault)
-6. [Dual-Tier Disaster Recovery & Database Restoration Engine](#6-dual-tier-disaster-recovery--database-restoration-engine)
-7. [Log Aggregation, Telemetry Scrape & Observability Operations](#7-log-aggregation-telemetry-scrape--observability-operations)
-8. [Emergency Incident Response & Troubleshooting Matrix](#8-emergency-incident-response--troubleshooting-matrix)
+5. [Rolling Upgrades for HashiCorp Control Plane Services](#5-rolling-upgrades-for-hashicorp-control-plane-services)
+6. [Gossip Key & Cryptographic Secret Rotation](#6-gossip-key--cryptographic-secret-rotation)
+7. [HashiCorp Control Plane Snapshot Management (Nomad, Consul, Vault)](#7-hashicorp-control-plane-snapshot-management-nomad-consul-vault)
+8. [Dual-Tier Disaster Recovery & Database Restoration Engine](#8-dual-tier-disaster-recovery--database-restoration-engine)
+9. [Registry Storage Maintenance & Garbage Collection](#9-registry-storage-maintenance--garbage-collection)
+10. [Log Aggregation, Telemetry Scrape & Observability Operations](#10-log-aggregation-telemetry-scrape--observability-operations)
+11. [Emergency Incident Response & Troubleshooting Matrix](#11-emergency-incident-response--troubleshooting-matrix)
 
 ---
 
@@ -107,11 +110,56 @@ nomad node status $CLIENT2_ID
 nomad node drain -disable $CLIENT2_ID
 ```
 
+### 4.2 Adding a New Worker Node (`client3`) to the Cluster
+1. **Provision Node**: Spin up new Ubuntu Server 24.04 VM (`client3` at `192.168.10.23`).
+2. **Update Inventory**: Add `client3` under `[nomad_clients]` in `ansible/inventory/hosts.ini`.
+3. **Execute Ansible Role**:
+   ```bash
+   ansible-playbook -i ansible/inventory/hosts.ini ansible/playbooks/site.yml --limit client3
+   ```
+4. **Verify Registration**: Confirm node registration in Nomad (`nomad node status`) and Consul (`consul members`).
+
 ---
 
-## 5. HashiCorp Control Plane Snapshot Management (Nomad, Consul, Vault)
+## 5. Rolling Upgrades for HashiCorp Control Plane Services
 
-### 5.1 On-Demand Snapshot Creation
+### 5.1 Upgrading Nomad / Consul Server Nodes (`node1-3`)
+When performing binary version upgrades on control plane nodes:
+1. **Upgrade Follower Node First (`node3`)**: Stop service, update binary, restart service. Verify Raft cluster membership (`consul operator raft list-peers` / `nomad operator raft list-peers`).
+2. **Upgrade Follower Node Second (`node2`)**: Repeat process and verify Raft quorum ($2/3$ nodes healthy).
+3. **Step Down Leader (`node1`)**:
+   ```bash
+   # Step down Consul leader gracefully
+   consul operator raft step-down
+   ```
+4. **Upgrade Former Leader Node (`node1`)**: Update binary, restart service, and confirm healthy cluster state.
+
+---
+
+## 6. Gossip Key & Cryptographic Secret Rotation
+
+### 6.1 Rotating Consul Serf Gossip Key Across Cluster
+To rotate Consul Serf gossip encryption keys without downtime:
+
+```bash
+# 1. Generate new 32-byte Base64 key
+NEW_KEY=$(consul keygen)
+
+# 2. Install new key across all Consul agents
+consul keyring -install=$NEW_KEY
+
+# 3. Use new key for encryption
+consul keyring -use=$NEW_KEY
+
+# 4. Remove old key from keyring
+consul keyring -remove=<OLD_KEY>
+```
+
+---
+
+## 7. HashiCorp Control Plane Snapshot Management (Nomad, Consul, Vault)
+
+### 7.1 On-Demand Snapshot Creation
 ```bash
 # 1. Backup Nomad Cluster State Snapshot
 export NOMAD_ADDR="http://192.168.10.11:4646"
@@ -128,9 +176,9 @@ vault operator raft snapshot save /data/cloud-platform/backups/vault-snapshot-$(
 
 ---
 
-## 6. Dual-Tier Disaster Recovery & Database Restoration Engine
+## 8. Dual-Tier Disaster Recovery & Database Restoration Engine
 
-### 6.1 Executing Automated Database Backups
+### 8.1 Executing Automated Database Backups
 To stream a compressed SQL dump of PostgreSQL to both MinIO S3 object storage (`s3://postgres-backups/`) and Host PC storage (`/data/cloud-platform/backups/postgres/`):
 
 ```bash
@@ -138,7 +186,7 @@ To stream a compressed SQL dump of PostgreSQL to both MinIO S3 object storage (`
 ./scripts/backup-db.sh
 ```
 
-### 6.2 Restoring Cluster Database State & Flushing Cache
+### 8.2 Restoring Cluster Database State & Flushing Cache
 To restore the latest database dump into a newly deployed or recovered cluster:
 
 ```bash
@@ -146,17 +194,26 @@ To restore the latest database dump into a newly deployed or recovered cluster:
 ./scripts/restore-db.sh
 ```
 
-This script:
-1. Locates the running PostgreSQL allocation via Nomad API.
-2. Streams `/data/cloud-platform/backups/postgres/latest.sql.gz` directly into `psql`.
-3. Flushes stale cache entries in Redis (`FLUSHALL`).
-4. Triggers a rolling restart of `backend-api` allocations to load restored records.
+---
+
+## 9. Registry Storage Maintenance & Garbage Collection
+
+### 9.1 Executing Private Docker Registry Garbage Collection
+Over time, pushed Docker image tags consume disk space on `client1`. To purge untagged image blobs:
+
+```bash
+# 1. Connect to client1 worker node
+ssh ubuntu@192.168.10.21 "
+  REGISTRY_ALLOC=\$(NOMAD_ADDR=http://192.168.10.11:4646 nomad job status registry | grep running | awk '{print \$1}' | head -n1)
+  NOMAD_ADDR=http://192.168.10.11:4646 nomad alloc exec \$REGISTRY_ALLOC bin/registry garbage-collect /etc/docker/registry/config.yml
+"
+```
 
 ---
 
-## 7. Log Aggregation, Telemetry Scrape & Observability Operations
+## 10. Log Aggregation, Telemetry Scrape & Observability Operations
 
-### 7.1 Inspecting Nomad Task Allocation Logs
+### 10.1 Inspecting Nomad Task Allocation Logs
 ```bash
 export NOMAD_ADDR="http://192.168.10.11:4646"
 
@@ -172,7 +229,7 @@ nomad alloc logs -stderr -tail $ALLOC_ID server
 
 ---
 
-## 8. Emergency Incident Response & Troubleshooting Matrix
+## 11. Emergency Incident Response & Troubleshooting Matrix
 
 | Incident Symptom | Root Cause Analysis | Corrective Action |
 | :--- | :--- | :--- |
