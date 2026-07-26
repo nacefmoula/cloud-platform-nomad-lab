@@ -244,27 +244,27 @@ jobs:
           ssh -o StrictHostKeyChecking=no ubuntu@"${MANAGEMENT_IP}" '
             set -e
             echo "1. Probing Next.js Frontend UI..."
-            curl -sSf -I http://192.168.10.30/ >/dev/null
+            curl --retry 10 --retry-delay 3 --retry-all-errors -sSf -I http://192.168.10.30/ >/dev/null
             echo "✅ Frontend UI OK"
 
             echo "2. Probing NestJS Backend API Health..."
-            curl -sSf http://192.168.10.30/api/health | grep -q "ok"
+            curl --retry 10 --retry-delay 3 --retry-all-errors -sSf http://192.168.10.30/api/health | grep -q "ok"
             echo "✅ Backend API Health OK"
 
             echo "3. Probing Nomad Scheduler Leader..."
-            curl -sSf http://192.168.10.11:4646/v1/agent/health >/dev/null
+            curl --retry 5 --retry-delay 2 --retry-all-errors -sSf http://192.168.10.11:4646/v1/agent/health >/dev/null
             echo "✅ Nomad Agent OK"
 
             echo "4. Probing Consul Service Mesh Leader..."
-            curl -sSf http://192.168.10.11:8500/v1/status/leader >/dev/null
+            curl --retry 5 --retry-delay 2 --retry-all-errors -sSf http://192.168.10.11:8500/v1/status/leader >/dev/null
             echo "✅ Consul Leader OK"
 
             echo "5. Probing Vault Secret Engine Status..."
-            curl -sSf http://192.168.10.11:8200/v1/sys/health >/dev/null
+            curl --retry 5 --retry-delay 2 --retry-all-errors -sSf http://192.168.10.11:8200/v1/sys/health >/dev/null
             echo "✅ Vault Health OK"
 
             echo "6. Probing Traefik Ingress Router Ping..."
-            curl -sSf http://192.168.10.30:8080/ping >/dev/null
+            curl --retry 5 --retry-delay 2 --retry-all-errors -sSf http://192.168.10.30:8080/ping >/dev/null
             echo "✅ Traefik Ingress OK"
           '
 
