@@ -203,7 +203,7 @@ jobs:
     name: "Phase 5-8: Real Ansible Deploy & Health Probes"
     needs: phase4-container-security
     if: github.ref == 'refs/heads/main'
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     environment: production
     steps:
       - name: Checkout Code Repository
