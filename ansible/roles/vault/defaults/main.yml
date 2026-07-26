@@ -105,6 +105,7 @@ vault_init_endpoint: "http://127.0.0.1:{{ vault_http_port }}/v1/sys/init"
 # Nomad Vault integration
 # =============================================================================
 
+#checkov:skip=CKV_SECRET_6: Default configuration variable name
 vault_nomad_token_role: nomad-cluster
 
 vault_nomad_token_period: 72h
@@ -118,4 +119,5 @@ vault_nomad_policy: nomad-server
 # Nomad bootstrap storage
 # =============================================================================
 
+#checkov:skip=CKV_SECRET_6: Storage path string, not a secret credential
 vault_nomad_bootstrap_secret: "secret/infrastructure/nomad"
