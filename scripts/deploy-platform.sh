@@ -91,13 +91,13 @@ print_step "5/5" "Running Live Cluster Verification Checks..."
 ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" <<'EOF'
 set -euo pipefail
 echo -n "Checking Next.js Frontend HTTP Status... "
-curl -s -o /dev/null -w "%{http_code}\n" http://192.168.10.30/
+curl --retry 10 --retry-delay 3 --retry-all-errors -s -w "%{http_code}\n" http://192.168.10.30/ -o /dev/null
 
 echo -n "Checking NestJS Backend Health Probe... "
-curl -s http://192.168.10.30/api/health | grep -q '"status":"ok"' && echo "HTTP 200 OK (Healthy)"
+curl --retry 10 --retry-delay 3 --retry-all-errors -s http://192.168.10.30/api/health | grep -q '"status":"ok"' && echo "HTTP 200 OK (Healthy)"
 
 echo -n "Checking Grafana Dashboard Health... "
-curl -s -o /dev/null -w "%{http_code}\n" http://192.168.10.21:3000/api/health
+curl --retry 10 --retry-delay 3 --retry-all-errors -s -w "%{http_code}\n" http://192.168.10.30/grafana/api/health -o /dev/null
 EOF
 
 echo -e "\033[1;32m"

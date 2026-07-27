@@ -135,10 +135,22 @@
       register: grafana_deploy
       changed_when: grafana_deploy.rc == 0
 
+    - name: Query Grafana Service Endpoint from Consul Catalog
+      ansible.builtin.uri:
+        url: "{{ consul_api_endpoint | default('http://192.168.10.11:8500') }}/v1/catalog/service/grafana"
+        return_content: true
+      register: grafana_catalog
+      changed_when: false
+      failed_when: false
+
+    - name: Set Grafana Target IP
+      ansible.builtin.set_fact:
+        grafana_target_ip: "{{ (grafana_catalog.json is defined and grafana_catalog.json | length > 0) | ternary(grafana_catalog.json[0].ServiceAddress | default(grafana_catalog.json[0].Address), '192.168.10.21') }}"
+
     - name: Wait for Grafana HTTP API to become ready
       ansible.builtin.uri:
         #checkov:skip=CKV2_ANSIBLE_1: Internal Grafana health check over cluster network
-        url: "http://192.168.10.21:3000/api/health"
+        url: "http://{{ grafana_target_ip }}:3000/api/health"
         status_code: 200
       register: grafana_api_health
       until: grafana_api_health.status == 200
@@ -149,6 +161,7 @@
       ansible.builtin.command:
         cmd: >
           python3 /home/ubuntu/ansible/scripts/provision_grafana.py
+          --url "http://{{ grafana_target_ip }}:3000"
           --password "{{ vault_grafana_password | default('GrafanaClusterSecure2026!') }}"
       changed_when: false
 
