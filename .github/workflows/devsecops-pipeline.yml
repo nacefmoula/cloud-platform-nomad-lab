@@ -309,7 +309,7 @@ jobs:
             echo "✅ Consul Leader OK"
 
             echo "5. Probing Vault Secret Engine Status..."
-            curl --retry 5 --retry-delay 2 --retry-all-errors -sSf http://192.168.10.11:8200/v1/sys/health >/dev/null
+            curl --retry 5 --retry-delay 2 --retry-all-errors -sSf "http://192.168.10.11:8200/v1/sys/health?standbyok=true" >/dev/null
             echo "✅ Vault Health OK"
 
             echo "6. Probing Traefik Ingress Router Ping..."
