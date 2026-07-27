@@ -75,6 +75,15 @@
       register: minio_deploy
       changed_when: minio_deploy.rc == 0
 
+    - name: Ensure MinIO postgres-backups bucket exists
+      ansible.builtin.shell: |
+        if [ ! -f /tmp/mc ]; then
+          curl -sL https://dl.min.io/client/mc/release/linux-amd64/mc -o /tmp/mc && chmod +x /tmp/mc
+        fi
+        /tmp/mc alias set localminio http://192.168.10.21:9000 minioadmin MinIOClusterSecure2026! >/dev/null 2>&1 || true
+        /tmp/mc mb --ignore-existing localminio/postgres-backups >/dev/null 2>&1 || true
+      changed_when: false
+
     - name: Validate Registry Nomad job
       ansible.builtin.command:
         cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/registry.nomad.hcl"
