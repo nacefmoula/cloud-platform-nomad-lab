@@ -367,6 +367,47 @@ When a service allocation starts or stops, state updates propagate across the Ha
 * **MinIO S3**: Object storage server on `client1` (`:9000` S3 API, `:9001` Web Console) used for automated database backup storage.
 * **Private Registry**: Local OCI container registry on `client1` (`192.168.10.21:5000`).
 
+#### 6.6.1 Dual-Tier Disaster Recovery & Automated Backup Architecture
+To ensure data durability across teardown events (such as `terraform destroy` or VM hypervisor re-creations), the platform implements a **Dual-Tier Disaster Recovery Strategy**:
+
+```mermaid
+flowchart TD
+    subgraph "Tier 1: In-Cluster Storage (High-Speed S3)"
+        Postgres[PostgreSQL 16 Container] -->|1. Stream pg_dumpall| BackupEngine[Backup Engine<br/>scripts/backup-db.sh]
+        BackupEngine -->|2. S3 Upload via mc| MinIOBucket[MinIO S3 Store<br/>s3://postgres-backups/latest.sql.gz]
+    end
+
+    subgraph "Tier 2: Out-Of-Cluster Storage (Immune to Teardown)"
+        BackupEngine -->|3. Host File Copy| HostStorage[Host PC Repository<br/>/data/cloud-platform/backups/postgres/]
+        HostStorage -->|4. Auto-Restore on Deploy| RestoreEngine[Restore Engine<br/>scripts/restore-db.sh]
+        RestoreEngine -->|5. Stream psql & Flush Cache| Postgres
+    end
+```
+
+##### 1. Tier 1 Storage (In-Cluster MinIO S3 Object Store)
+* **Bucket**: `s3://postgres-backups/`
+* **Lifecycle**: Automatically initialized on MinIO deployment via Ansible task (`Ensure MinIO postgres-backups bucket exists`).
+* **Purpose**: High-speed in-cluster S3 object storage for application assets and point-in-time database snapshots (`latest.sql.gz` and timestamped snapshots `postgres_backup_YYYYMMDD_HHMMSS.sql.gz`).
+
+##### 2. Tier 2 Storage (Durable Host PC Repository)
+* **Path**: `/data/cloud-platform/backups/postgres/`
+* **Lifecycle**: Resides natively on the physical Host PC outside hypervisor virtual machines.
+* **Purpose**: **100% Teardown Immunity**. Even if all 6 VMs are destroyed via Terraform, database snapshots persist on the Host PC.
+
+##### 3. Automated 24-Hour Periodic Batch Job (`postgres-backup.nomad.hcl`)
+* **Schedule**: Runs automatically every 24 hours (`cron = "0 2 * * *"`).
+* **Workload Identity**: Authenticates with Vault via Nomad JWT Workload Identity to fetch database credentials from `secret/data/postgres`.
+* **Execution**: Streams `pg_dumpall` from the active PostgreSQL allocation, compresses using `gzip -9`, and mirrors the archive to MinIO S3.
+
+##### 4. Autonomous Restoration Pipeline (`scripts/restore-db.sh`)
+* **Integration**: Executed automatically during master deployment (`./scripts/deploy-platform.sh` Step 4).
+* **Execution Sequence**:
+  1. Checks for `/data/cloud-platform/backups/postgres/latest.sql.gz` on the Host PC.
+  2. Queries Nomad API (`http://192.168.10.11:4646`) to find the active PostgreSQL allocation ID.
+  3. Streams the compressed SQL dump directly into container `psql`.
+  4. Flushes Redis cache keys (`FLUSHALL`).
+  5. Triggers a rolling restart of `backend-api` allocations to load restored records.
+
 ---
 
 ### 6.7 Observability Stack & Alertmanager Integration Blueprint
