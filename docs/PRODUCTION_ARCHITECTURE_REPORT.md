@@ -410,11 +410,28 @@ flowchart TD
 
 ---
 
-### 6.7 Observability Stack & Alertmanager Integration Blueprint
+### 6.7 Observability & Centralized Logging Stack
 
 #### Status Classification:
-* **Implemented in Lab Baseline**: Prometheus Telemetry (`:9090`), Node Exporter Agents (`:9100`), Grafana Auto-Provisioned Dashboards (`:3000`).
-* **Planned Expansion Blueprint**: Alertmanager (`:9093`) integration architecture.
+* **Implemented in Lab Baseline**:
+  * **Metrics**: Prometheus Telemetry (`:9090`), Node Exporter Agents (`:9100`), Grafana Auto-Provisioned Dashboards (`:3000`).
+  * **Centralized Logging**: Grafana Loki Engine (`:3100`), Vector Distributed Log Shipper System Job (`vector.nomad.hcl`), Grafana LogQL Auto-Configured Datasource.
+* **Planned Expansion Blueprint**: Alertmanager (`:9093`) notification router integration.
+
+```
+[ Vector System Job (Every Node) ] ──► [ Tail Docker / Systemd Logs ] ──► [ Enrich with Consul Metadata ]
+                                                                               │
+                                                                               ▼
+[ Grafana UI (Port 3000) ] ◄── LogQL & PromQL Queries ── [ Loki Storage Engine (Port 3100) ]
+```
+
+##### 1. Grafana Loki Log Indexing Engine (`loki.nomad.hcl`)
+* **Deployment**: Nomad `service` job running on `client1` (`:3100`).
+* **Indexing Mechanism**: Label-based indexing (indexes `node`, `service`, `stream` metadata rather than full-text payload), consuming under 200MB RAM.
+
+##### 2. Vector Distributed Log Collector (`vector.nomad.hcl`)
+* **Deployment**: Nomad `system` job deployed across all worker and edge compute nodes (`client1`, `client2`, `edge`).
+* **Ingestion**: Directly tails Docker container logs (`/var/lib/docker/containers/*/*-json.log`) and `/var/run/docker.sock`, decorating log entries with node hostname, datacenter, and service names before streaming JSON log batches to Loki.
 
 ```
 [ Prometheus Scrape Engine ] (Implemented Baseline)

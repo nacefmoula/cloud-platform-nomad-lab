@@ -16,6 +16,37 @@ def main():
     auth_header = f"Basic {base64.b64encode(auth_str.encode('utf-8')).decode('utf-8')}"
     headers = {"User-Agent": "Mozilla/5.0"}
 
+    # Provision Prometheus and Loki datasources
+    datasources = [
+        {
+            "name": "Prometheus",
+            "type": "prometheus",
+            "access": "proxy",
+            "url": "http://192.168.10.21:9090",
+            "isDefault": True
+        },
+        {
+            "name": "Loki",
+            "type": "loki",
+            "access": "proxy",
+            "url": "http://192.168.10.21:3100",
+            "isDefault": False
+        }
+    ]
+
+    for ds in datasources:
+        try:
+            ds_payload = json.dumps(ds).encode("utf-8")
+            ds_req = urllib.request.Request(
+                f"{args.url}/api/datasources",
+                data=ds_payload,
+                headers={"Content-Type": "application/json", "Authorization": auth_header}
+            )
+            with urllib.request.urlopen(ds_req) as ds_resp:
+                pass
+        except Exception as e:
+            pass
+
     # Core dashboard IDs on grafana.com
     dashboards = [1860, 11462, 9628, 763]
 

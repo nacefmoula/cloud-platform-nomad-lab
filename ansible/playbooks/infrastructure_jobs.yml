@@ -167,7 +167,37 @@
       retries: 30
       delay: 5
 
-    - name: Auto-provision core Grafana dashboards (Node Exporter, Traefik, PostgreSQL, Redis)
+    - name: Validate Loki Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/loki.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      changed_when: false
+
+    - name: Deploy Loki Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job run /home/ubuntu/ansible/jobs/infrastructure/loki.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      register: loki_deploy
+      changed_when: loki_deploy.rc == 0
+
+    - name: Validate Vector Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/vector.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      changed_when: false
+
+    - name: Deploy Vector Nomad job
+      ansible.builtin.command:
+        cmd: "nomad job run /home/ubuntu/ansible/jobs/infrastructure/vector.nomad.hcl"
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      register: vector_deploy
+      changed_when: vector_deploy.rc == 0
+
+    - name: Auto-provision core Grafana dashboards & Loki datasource
       ansible.builtin.command:
         cmd: >
           python3 /home/ubuntu/ansible/scripts/provision_grafana.py
@@ -185,6 +215,8 @@
           - "Registry status     : {{ registry_deploy.stdout_lines[0] | default('Submitted') }}"
           - "Node-Exporter status: {{ node_exporter_deploy.stdout_lines[0] | default('Submitted') }}"
           - "Prometheus status   : {{ prometheus_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Loki status         : {{ loki_deploy.stdout_lines[0] | default('Submitted') }}"
+          - "Vector status       : {{ vector_deploy.stdout_lines[0] | default('Submitted') }}"
           - "Grafana status      : {{ grafana_deploy.stdout_lines[0] | default('Submitted') }}"
           - "Grafana Dashboards  : Auto-provisioned & Ready"
           - "=========================================="
