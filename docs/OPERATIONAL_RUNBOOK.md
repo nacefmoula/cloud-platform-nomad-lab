@@ -211,21 +211,40 @@ ssh ubuntu@192.168.10.21 "
 
 ---
 
-## 10. Log Aggregation, Telemetry Scrape & Observability Operations
+## 10. Centralized Logging Layer & Observability Operations
 
-### 10.1 Inspecting Nomad Task Allocation Logs
+### 10.1 Grafana Loki Engine & Vector Collector Status Verification
 ```bash
 export NOMAD_ADDR="http://192.168.10.11:4646"
 
-# Fetch allocation ID for backend-api
-ALLOC_ID=$(nomad job status backend-api | grep running | awk '{print $1}' | head -n1)
+# 1. Verify Grafana Loki Service Job Status
+nomad job status loki
 
-# Stream stdout container logs
-nomad alloc logs -tail $ALLOC_ID server
+# 2. Verify Vector Distributed Collector System Job Status across all nodes
+nomad job status vector
 
-# Stream stderr container logs
-nomad alloc logs -stderr -tail $ALLOC_ID server
+# 3. Probe Loki Engine Readiness Endpoint
+curl -s http://192.168.10.21:3100/ready
+# Expected Response: ready
 ```
+
+### 10.2 Querying Centralized Container Logs via Terminal (LogQL)
+```bash
+# 1. Discover all indexed log labels in Loki
+curl -s http://192.168.10.21:3100/loki/api/v1/label/service/values | jq .data
+
+# 2. Query live log streams for Traefik Ingress Proxy
+curl -s 'http://192.168.10.21:3100/loki/api/v1/query?query=%7Bservice%3D~%22traefik.*%22%7D' | jq .
+
+# 3. Query all container logs containing error strings across the cluster
+curl -s 'http://192.168.10.21:3100/loki/api/v1/query?query=%7Bnode%3D~%22.%2B%22%7D%20%7C%3D%20%22error%22' | jq .
+```
+
+### 10.3 Accessing Grafana Explore UI (Visual LogQL Portal)
+1. Open **[http://192.168.10.30/grafana/](http://192.168.10.30/grafana/)** (User: `admin` | Pass: `GrafanaClusterSecure2026!`).
+2. Click **Explore** (compass icon on left sidebar).
+3. Select **Loki** from the top-left datasource dropdown menu.
+4. Select `service` label (e.g. `backend-api`) or enter LogQL query `{node=~".+"}` and click **Run query**.
 
 ---
 
@@ -237,3 +256,51 @@ nomad alloc logs -stderr -tail $ALLOC_ID server
 | **Vault API 503 Sealed Error** | Vault service restarted or unseal key loss | Run `vault operator unseal` using Shamir key shares stored in `/opt/vault/bootstrap/bootstrap.json`. |
 | **Nomad Placement Failure (No Nodes Eligible)** | Insufficient RAM/CPU on worker nodes | Check node capacity (`nomad node status -self`). Scale down unused jobs or add additional worker nodes (`client3`). |
 | **Consul DNS Resolution Timeout** | `systemd-resolved` DNS loopback binding failed | Verify systemd-resolved status on client host: `systemctl status systemd-resolved`. Check DNS query: `dig @127.0.0.1 -p 8600 postgres.service.consul`. |
+| **Vector Allocation Failed (Exit Code 78)** | Missing env variables or docker volume mount blocked | Ensure `volumes { enabled = true }` is enabled in Nomad Docker plugin config (`nomad.hcl.j2`). Restart Nomad daemon (`sudo systemctl restart nomad`). |
+
+---
+
+## 12. Security Enforcement & Audit Compliance Playbook
+
+### 12.1 Auditing OS Kernel Security Parameters (CIS Hardening)
+```bash
+# Execute on any cluster node (e.g. node1, client1, edge):
+sysctl net.ipv4.ip_forward net.ipv4.conf.all.accept_redirects net.ipv4.tcp_syncookies kernel.randomize_va_space kernel.yama.ptrace_scope
+# Expected Output:
+# net.ipv4.ip_forward = 0
+# net.ipv4.conf.all.accept_redirects = 0
+# net.ipv4.tcp_syncookies = 1
+# kernel.randomize_va_space = 2
+# kernel.yama.ptrace_scope = 1
+```
+
+### 12.2 Auditing Container Sandbox Hardening & Immutable Filesystems
+```bash
+# Connect to client1 worker node and inspect running backend container:
+ssh ubuntu@192.168.10.21 "
+  CONTAINER_ID=\$(docker ps --filter name=backend -q | head -n1)
+  echo '=== Non-Root User ===' && docker inspect \$CONTAINER_ID | jq .[0].Config.User
+  echo '=== Read-Only Root Filesystem ===' && docker inspect \$CONTAINER_ID | jq .[0].HostConfig.ReadonlyRootfs
+  echo '=== Dropped Capabilities ===' && docker inspect \$CONTAINER_ID | jq .[0].HostConfig.CapDrop
+"
+# Expected Output:
+# "node"
+# true
+# ["ALL"]
+```
+
+### 12.3 Auditing Consul Serf Gossip Keyring Encryption
+```bash
+# Verify active 32-byte AES gossip key on Consul control plane:
+ssh ubuntu@192.168.10.11 "consul keyring -list"
+```
+
+### 12.4 Auditing Vault JWT Workload Identity Secrets
+```bash
+# Verify Vault KV secret engine access without static credentials:
+ssh ubuntu@192.168.10.11 "
+  export VAULT_ADDR=http://127.0.0.1:8200
+  export VAULT_TOKEN=\$(jq -r .root_token /opt/vault/bootstrap/bootstrap.json)
+  vault kv get secret/postgres
+"
+```

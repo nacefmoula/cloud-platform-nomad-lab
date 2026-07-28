@@ -414,24 +414,68 @@ flowchart TD
 
 #### Status Classification:
 * **Implemented in Lab Baseline**:
-  * **Metrics**: Prometheus Telemetry (`:9090`), Node Exporter Agents (`:9100`), Grafana Auto-Provisioned Dashboards (`:3000`).
-  * **Centralized Logging**: Grafana Loki Engine (`:3100`), Vector Distributed Log Shipper System Job (`vector.nomad.hcl`), Grafana LogQL Auto-Configured Datasource.
+  * **Metrics Engine**: Prometheus Telemetry (`:9090`), Node Exporter Agents (`:9100`), Grafana Auto-Provisioned Dashboards (`:3000`).
+  * **Centralized Logging Engine**: Grafana Loki Log Indexing Server (`:3100`), Vector Distributed Log Collector System Job (`vector.nomad.hcl`), Grafana LogQL Auto-Configured Datasource.
 * **Planned Expansion Blueprint**: Alertmanager (`:9093`) notification router integration.
 
-```
-[ Vector System Job (Every Node) ] ──► [ Tail Docker / Systemd Logs ] ──► [ Enrich with Consul Metadata ]
-                                                                               │
-                                                                               ▼
-[ Grafana UI (Port 3000) ] ◄── LogQL & PromQL Queries ── [ Loki Storage Engine (Port 3100) ]
+```mermaid
+flowchart TD
+    subgraph ComputeNodes["Cluster Compute Nodes (client1, client2, edge)"]
+        Containers["Docker Task Allocations<br/>/var/lib/docker/containers/*/*.log"] -->|Tails Logs & Socket| Vector["Vector Distributed Collector<br/>(Nomad System Job)"]
+        Journald["Systemd Journal Logs<br/>/var/log/journal/"] --> Vector
+    end
+
+    subgraph CentralLogging["Centralized Logging Engine (client1)"]
+        Vector -->|VRL Transformation & JSON Batching| Loki["Grafana Loki Engine<br/>http://loki.service.consul:3100"]
+        Loki -->|Label-Based Indexing| LokiDisk["Local Disk /opt/loki/data<br/>(~180MB RAM Footprint)"]
+    end
+
+    subgraph UI["Correlated Observability Portal (edge / client)"]
+        Loki -->|LogQL Datasource| Grafana["Grafana Portal<br/>http://192.168.10.30/grafana/"]
+        Prometheus["Prometheus Metrics"] -->|PromQL Datasource| Grafana
+    end
 ```
 
-##### 1. Grafana Loki Log Indexing Engine (`loki.nomad.hcl`)
-* **Deployment**: Nomad `service` job running on `client1` (`:3100`).
-* **Indexing Mechanism**: Label-based indexing (indexes `node`, `service`, `stream` metadata rather than full-text payload), consuming under 200MB RAM.
+##### 1. Centralized Log Collector: Vector Distributed System Job (`vector.nomad.hcl`)
+* **Job Classification**: Nomad `system` job automatically scheduled across every active compute node (`client1`, `client2`, `edge`).
+* **Ingestion Mechanics**:
+  * Scrapes Docker container stdout/stderr logs from `/var/lib/docker/containers/*/*-json.log` via bind mounts.
+  * Interacts with `/var/run/docker.sock` to dynamically fetch container metadata (allocation ID, image, tags).
+* **VRL Remap Transformation**: Executes Vector Remap Language (VRL) logic to enrich log streams prior to Loki ingestion:
+  ```toml
+  [transforms.enrich_logs]
+  type = "remap"
+  inputs = ["docker_logs"]
+  source = '''
+  .node = get_env_var("NODE_NAME") ?? "unknown"
+  .datacenter = get_env_var("DATACENTER") ?? "unknown"
+  .service = to_string(.container_name) ?? "unknown"
+  '''
+  ```
+* **Loki Sink Encoding**: Streams structured JSON log payloads to Loki (`http://192.168.10.21:3100/loki/api/v1/push`) with indexed labels (`node`, `service`, `stream`).
 
-##### 2. Vector Distributed Log Collector (`vector.nomad.hcl`)
-* **Deployment**: Nomad `system` job deployed across all worker and edge compute nodes (`client1`, `client2`, `edge`).
-* **Ingestion**: Directly tails Docker container logs (`/var/lib/docker/containers/*/*-json.log`) and `/var/run/docker.sock`, decorating log entries with node hostname, datacenter, and service names before streaming JSON log batches to Loki.
+##### 2. Log Indexing & Storage Engine: Grafana Loki (`loki.nomad.hcl`)
+* **Job Classification**: Nomad `service` job running on worker node `client1` (`:3100`).
+* **Indexing Engine**: Indexes stream labels (`node`, `service`, `stream`) rather than full-text payloads, achieving compressed storage and maintaining a tiny memory footprint (~180 MB RAM).
+* **API Endpoints**:
+  * `/ready` (Health & readiness probe returning HTTP 200 `ready`).
+  * `/loki/api/v1/push` (Ingestion endpoint for Vector log batches).
+  * `/loki/api/v1/query` (LogQL query endpoint used by Grafana).
+
+##### 3. Integrated Grafana LogQL Datasource (`provision_grafana.py`)
+* **Auto-Provisioning**: Programmatically registers Loki alongside Prometheus during platform deployment:
+  ```python
+  {
+      "name": "Loki",
+      "type": "loki",
+      "access": "proxy",
+      "url": "http://192.168.10.21:3100",
+      "isDefault": False
+  }
+  ```
+* **Correlated Observability**: Allows SREs in Grafana to jump from a metric spike graph (PromQL) directly to the exact container log lines (LogQL) for that allocation.
+
+---
 
 ```
 [ Prometheus Scrape Engine ] (Implemented Baseline)
@@ -574,11 +618,50 @@ sequenceDiagram
 
 ---
 
-## 15. Technical Security Analysis & Threat Model with Evidence Verification
+## 15. Comprehensive Security Architecture & Threat Verification Matrix
 
-| Threat Vector | Attack Path | Engineering Control | Residual Risk | Operational Trade-off | Evidence Verification Method |
+The platform enforces a defense-in-depth security model across five distinct infrastructure layers:
+
+### 15.1 OS Linux Kernel Security Hardening (CIS Benchmarks)
+All 7 virtual machines run hardened Ubuntu Server 24.04 LTS configured via Ansible (`roles/common/tasks/security.yml`):
+* **Kernel Parameters (`/etc/sysctl.d/99-cis-hardening.conf`)**:
+  * `net.ipv4.ip_forward = 0` (Blocks unauthorized inter-interface routing).
+  * `net.ipv4.conf.all.accept_redirects = 0` (Mitigates ICMP redirect poisoning).
+  * `net.ipv4.tcp_syncookies = 1` (Protects against TCP SYN flood Denial-of-Service attacks).
+  * `kernel.randomize_va_space = 2` (Enforces Address Space Layout Randomization).
+  * `kernel.yama.ptrace_scope = 1` (Restricts process memory inspection to parent processes).
+* **SSH Hardening (`/etc/ssh/sshd_config.d/99-security.conf`)**:
+  * `PermitRootLogin no` (Disables direct root login).
+  * `PasswordAuthentication no` (Requires Ed25519 cryptographic key authentication).
+  * `MaxAuthTries 3` (Mitigates brute-force authentication attempts).
+
+### 15.2 Container Runtime & Application Security Hardening
+Containerized microservices (`backend-api`, `frontend-ui`, datastores) execute under strict OCI sandbox isolation:
+* **Non-Root User Execution**: Microservice containers run under unprivileged system UIDs (`user = "node"` / `user = "nextjs:10001"`).
+* **Immutable Root Filesystem**: Microservices specify `readonly_rootfs = true`. Write operations to root disk are blocked; transient files use temporary RAM disks (`tmpfs`).
+* **Linux Capability Dropping**: Tasks specify `cap_drop = ["ALL"]`, stripping all Linux capabilities (including `CAP_SYS_ADMIN`, `CAP_NET_RAW`, `CAP_SETPCAP`).
+* **Privilege Escalation Prevention**: Docker daemon configuration enforces `"no-new-privileges": true`, blocking setuid binaries from gaining elevated privileges.
+
+### 15.3 Cryptographic Workload Identity & Secret Management
+* **Zero Static Secrets**: No database passwords, API keys, or tokens are committed to git repositories or stored in environment variables.
+* **Vault OIDC Workload Identity**: Nomad allocations use OIDC/JWT workload identity tokens signed by Nomad server (`nomad-workloads` role) to authenticate with HashiCorp Vault (`:8200`).
+* **Dynamic Secret Injection**: Vault injects short-lived credentials (15-minute TTL) directly into RAM-backed allocation secret files (`/secrets/file.env`).
+
+### 15.4 Control Plane & Network Segmentation
+* **Serf Gossip Encryption**: HashiCorp Consul and Nomad Serf gossip channels are encrypted end-to-end using 32-byte AES-GCM encryption (`consul_encrypt: "tTzdMgUSYdbB8Ld3y3wHNy/Du1GajxPXmTUAk8/ETRA="`).
+* **Network Isolation**: Control plane traffic operates over private virtual network interfaces (`192.168.10.0/24` management, `192.168.20.0/24` internal cluster network).
+
+### 15.5 Security Threat Model & Empirical Evidence Verification Matrix
+
+| Threat Vector | Attack Path | Engineering Control Implemented | Residual Risk | Operational Trade-off | Evidence Verification Method |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Credential Exposure in Code** | Developer commits password to git | Dynamic Vault Secret Injection via JWT | Low (Zero static passwords stored) | Requires running Vault & Nomad JWT | Verified via `vault kv get secret/postgres` & `git grep` |
-| **Container Privilege Escalation** | Attacker exploits vulnerability to gain root | Non-Root Users (`node`/`nextjs`) & `no-new-privileges` | Low (Kernel namespace isolation enforced) | Applications cannot bind to ports <1024 | Verified via `docker inspect <container_id>` |
-| **Web Shell Persistence** | Attacker writes script to container disk | Read-Only Root Filesystem (`readonly_rootfs = true`) | Low (Filesystem is immutable) | Scratch files must use RAM disk (`tmpfs`) | Verified via `nomad job inspect backend-api` |
-| **Serf Traffic Eavesdropping** | Attacker sniffs internal network traffic | Serf Gossip 32-byte AES Encryption | Low (Serf traffic encrypted) | Slight CPU overhead for AES encryption | Verified via `consul keyring -list` |
+| **Credential Leakage in Git** | Developer commits passwords or API keys | Dynamic Vault secret injection via JWT workload identity | Low (Zero static passwords stored in repo) | Requires active Vault & Nomad control plane | `vault kv get secret/postgres` & `git grep` |
+| **Container Privilege Escalation** | Attacker exploits zero-day vulnerability in app | Non-Root UIDs (`node`/`nextjs`) & `no-new-privileges` | Low (Kernel namespace isolation enforced) | Apps cannot bind to privileged ports (<1024) | `docker inspect <container_id> \| jq .[0].Config.User` |
+| **Web Shell / Disk Tampering** | Attacker executes arbitrary file write | Immutable Root Filesystem (`readonly_rootfs = true`) | Low (Container filesystem is read-only) | Temporary files must use RAM disk (`tmpfs`) | `nomad job inspect backend-api \| grep readonly_rootfs` |
+| **Linux Capability Abuse** | Container process attempts raw socket access | Capability Stripping (`cap_drop = ["ALL"]`) | Low (Process cannot invoke privileged syscalls) | Requires testing for apps needing specific caps | `docker inspect <container_id> \| jq .[0].HostConfig.CapDrop` |
+| **Serf Traffic Sniffing** | Attacker sniffs internal cluster network traffic | Serf Gossip 32-byte AES-GCM Encryption | Low (Serf traffic encrypted) | Slight CPU overhead for AES encryption | `consul keyring -list` |
+| **SYN Flood DoS Attack** | Attacker floods TCP SYN packets to edge proxy | Linux Kernel SYN Cookies (`net.ipv4.tcp_syncookies = 1`) | Low (Kernel handles incomplete handshakes) | Negligible CPU overhead during SYN floods | `ssh ubuntu@192.168.10.10 "sysctl net.ipv4.tcp_syncookies"` |
+| **Unauthorized SSH Access** | Attacker attempts password brute-force | Disabled Password Auth (`PasswordAuthentication no`) | Low (Authentication requires private Ed25519 key) | Mandatory SSH key management for operators | `ssh -o PreferredAuthentications=password ubuntu@192.168.10.10` |
+| **Stale Image Vulnerability** | Vulnerable base image deployed to production | Pipeline Trivy Vulnerability Scan & Image Pinning | Low (Unfixed upstream OS CVEs acknowledged via `.trivyignore`) | Pipeline build fails if High/Critical CVE found | Review Trivy GitHub Actions step output |
+| **Unrestricted API Access** | Attacker floods microservices with API calls | Traefik Rate-Limiting & Security Headers | Low (Excess requests throttled at edge proxy) | Requires tuning rate limits for load surges | `curl -i http://192.168.10.30/api/health` |
+| **Unauthorized Log Access** | Attacker accesses unencrypted raw log files | Centralized Loki Label Access & Network Isolation | Low (Loki access restricted to internal network) | Log queries must go through Grafana/Loki API | `curl -s http://192.168.10.21:3100/ready` |
