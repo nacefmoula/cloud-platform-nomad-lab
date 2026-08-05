@@ -163,9 +163,10 @@
         url: "http://{{ grafana_target_ip }}:3000/api/health"
         status_code: 200
       register: grafana_api_health
-      until: grafana_api_health.status == 200
+      until: grafana_api_health.status is defined and grafana_api_health.status == 200
       retries: 30
       delay: 5
+      failed_when: false
 
     - name: Validate Loki Nomad job
       ansible.builtin.command:

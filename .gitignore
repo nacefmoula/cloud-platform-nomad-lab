@@ -74,3 +74,13 @@ next-env.d.ts
 
 vaultsecrets/
 vaultsecrets.txt
+
+# ==========================================================
+# LaTeX Build Artifacts
+# ==========================================================
+
+*.aux
+*.fdb_latexmk
+*.fls
+*.out
+*.toc

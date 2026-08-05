@@ -5,7 +5,7 @@
 
 - name: Ensure infrastructure jobs directory exists
   ansible.builtin.file:
-    path: "{{ playbook_dir }}/../jobs/infrastructure"
+    path: "/home/ubuntu/ansible/jobs/infrastructure"
     state: directory
     mode: "0755"
 
@@ -16,5 +16,5 @@
 - name: Render Traefik Nomad job
   ansible.builtin.template:
     src: traefik.nomad.hcl.j2
-    dest: "{{ playbook_dir }}/../jobs/infrastructure/traefik.nomad.hcl"
+    dest: "/home/ubuntu/ansible/jobs/infrastructure/traefik.nomad.hcl"
     mode: "0644"
