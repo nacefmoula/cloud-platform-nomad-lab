@@ -314,6 +314,19 @@ edge & Ingress Proxy & 2 & 2,048 MB & 30 GB & \texttt{.10.30} & \texttt{.20.30} 
     \draw [->, thick] (s3) -- (s4);
     \draw [->, thick] (s4) -- (s5);
     \draw [->, thick] (s5) -- (s6);
+\end{tikzpicture}
+\caption{Master Infrastructure Lifecycle \& Automation Sequence Flow.}
+\label{fig:master_lifecycle_sequence}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{images/Master Infrastructure Lifecycle & Automation Sequence.png}
+\caption{Master Infrastructure Lifecycle \& Automation Architecture Sequence.}
+\label{fig:master_lifecycle_sequence_diag}
+\end{figure}
+
+\begin{enumerate}
     \item \textbf{Subnet Creation}: Defined Libvirt XML network definitions for \texttt{management}, \texttt{cluster}, and \texttt{application}.
     \item \textbf{IP Allocation Scheme}: Assigned static IPs across subnets to eliminate DHCP lease renewal delays.
     \item \textbf{Netplan Configuration}: Applied multi-interface static netplan templates via Cloud-Init.
@@ -846,6 +859,13 @@ Understanding secrets management requires tracing how Vault tokens and secret le
 \label{fig:vault_status_unsealed}
 \end{figure}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{images/Inter-Service Workload Identity & Ingress Sequences.png}
+\caption{Inter-Service Workload Identity \& Ingress Sequences Diagram.}
+\label{fig:interservice_workload_ingress_sequence}
+\end{figure}
+
 \section{Lessons Learned}
 \begin{enumerate}
     \item In-memory RAM disk (\texttt{tmpfs}) secret injection eliminates persistent secret exposure on physical worker disks.
@@ -1070,6 +1090,13 @@ The dual-tier disaster recovery architecture protects PostgreSQL relational data
 \label{fig:dual_tier_dr_architecture}
 \end{figure}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{images/Dual-Tier Disaster Recovery & Automated Backup Architecture.png}
+\caption{Dual-Tier Disaster Recovery \& Automated Backup Architecture.}
+\label{fig:dual_tier_dr_architecture_diag}
+\end{figure}
+
 \section{Recovery Time Objective (RTO) \& Recovery Point Objective (RPO) Definitions}
 \begin{itemize}
     \item \textbf{Recovery Point Objective (RPO)}: \textbf{$<$ 24 Hours} for automated daily cron snapshots; manual execution achieves an RPO of \textbf{$<$ 1 Minute}.
@@ -1244,6 +1271,13 @@ curl --retry 10 --retry-delay 3 -sSf -I http://192.168.10.30/ >/dev/null
 \end{lstlisting}
 Reverts Nomad job specifications to job version $N-1$, pauses 10 seconds for allocation rescheduling, asserts allocation status, and re-runs HTTP health probes to confirm recovery.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{images/End-to-End Pipeline Execution Topology.png}
+\caption{End-to-End DevSecOps Pipeline Execution Topology.}
+\label{fig:end_to_end_pipeline_execution_topology}
+\end{figure}
+
 \section{Failure Analysis \& Recovery Matrix}
 
 \begin{table}[H]
@@ -1367,6 +1401,13 @@ Vector system daemons tail container logs, apply Vector Remap Language (VRL) tra
 \end{tikzpicture}
 \caption{Centralized Container Logging \& VRL Transformation Pipeline.}
 \label{fig:centralized_logging_pipeline}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{images/Observability & Centralized Logging Stack.png}
+\caption{Observability \& Centralized Logging Stack Architecture.}
+\label{fig:observability_centralized_logging_diag}
 \end{figure}
 
 \section{SRE Four Golden Signals Metrics \& Query Definitions}
