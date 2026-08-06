@@ -62,25 +62,39 @@
 
 \begin{titlepage}
 \centering
-\vspace*{0.5cm}
+\vspace*{0.2cm}
 
-{\Large \textbf{ESPRIT --- École Supérieure Privée d'Ingénierie et de Technologies}}\\[0.2cm]
-{\large Department of Computer Engineering \& Telecommunications}\\[0.4cm]
-\rule{\textwidth}{1.5pt}\\[0.6cm]
+\begin{minipage}{0.48\textwidth}
+\begin{flushleft}
+\includegraphics[width=4.5cm]{images/espritlogo.png}
+\end{flushleft}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\begin{flushright}
+{\small \textbf{ESPRIT --- Department of Computer Engineering}}\\
+{\small \textbf{Specialization: ARCTIC}}\\
+{\small \textit{Cloud \& DevOps Engineering}}
+\end{flushright}
+\end{minipage}
 
-{\Large \textbf{ENGINEERING INTERNSHIP GRADUATION REPORT}}\\[0.2cm]
-{\large \textit{Rapport de Stage de Fin d'Études (PFE)}}\\[1.0cm]
+\vspace{0.6cm}
+\rule{\textwidth}{1.5pt}\\[0.4cm]
+
+{\Large \textbf{ENGINEERING INTERNSHIP REPORT}}\\[0.2cm]
+{\large \textit{Rapport de Stage d'Ingénieur (4\textsuperscript{ème} Année --- Option ARCTIC)}}\\[0.8cm]
 
 {\Huge \textbf{CLOUD PLATFORM NOMAD LAB}}\\[0.4cm]
-{\LARGE \textbf{Production-Oriented Reference Architecture, SRE Operations Manual, Security Hardening Guide, Disaster Recovery Manual \& DevSecOps Handbook}}\\[0.8cm]
+{\LARGE \textbf{Lightweight Container Orchestration Alternative to Kubernetes: Production Reference Architecture, SRE Operational Manual, Zero-Trust Hardening \& DevSecOps Handbook}}\\[0.8cm]
 
-\rule{0.6\textwidth}{0.8pt}\\[1.0cm]
+\rule{0.6\textwidth}{0.8pt}\\[0.8cm]
 
 \begin{minipage}{0.45\textwidth}
 \begin{flushleft} \large
 \textbf{Student Author:}\\
 \Large \textbf{Nacef Moula}\\
-\small Computer Engineering Student
+\small 4\textsuperscript{th} Year Computer Engineering Student\\
+\small Specialization: \textbf{ARCTIC} (\textit{Cloud \& DevOps})
 \end{flushleft}
 \end{minipage}
 ~
@@ -88,14 +102,15 @@
 \begin{flushright} \large
 \textbf{Academic Supervisor:}\\
 \Large \textbf{Mr. Omar Fitouri}\\
-\small ESPRIT Faculty Supervisor
+\small ESPRIT Faculty Supervisor\\
+\small Department of Computer Engineering
 \end{flushright}
 \end{minipage}
 
 \vfill
 
 {\large \textbf{Academic Year: 2026 -- 2027}}\\[0.2cm]
-{\small ESPRIT Campus, Tunis, Tunisia}\\[0.5cm]
+{\small ESPRIT Campus, Tunis, Tunisia}\\[0.3cm]
 
 \end{titlepage}
 
@@ -109,7 +124,7 @@
 \vspace{0.4cm}
 
 \section*{Context \& Engineering Objectives}
-Modern cloud container orchestration is overwhelmingly dominated by Kubernetes. However, for small-to-medium enterprise infrastructures, edge deployments, and private bare-metal environments, Kubernetes introduces severe control plane memory overhead ($\sim 3.5\text{--}5\text{ GB}$ RAM) and operational complexity. This graduation engineering internship project presents the \textbf{Cloud Platform Nomad Lab}, a production-inspired reference architecture built on the HashiCorp ecosystem (\textbf{Nomad v1.10.2}, \textbf{Consul v1.21.2}, \textbf{Vault v1.20.2}) and \textbf{Traefik v3} edge ingress, deployed over bare-metal KVM/QEMU Linux virtualization.
+Modern cloud container orchestration is overwhelmingly dominated by Kubernetes. However, for small-to-medium enterprise infrastructures, edge deployments, and private bare-metal environments, Kubernetes introduces severe control plane memory overhead ($\sim 3.5\text{--}5\text{ GB}$ RAM) and operational complexity. This 4\textsuperscript{th} year engineering transition internship project (\textbf{Option ARCTIC --- Cloud \& DevOps Engineering}) presents the \textbf{Cloud Platform Nomad Lab}, a production-inspired reference architecture built on the HashiCorp ecosystem (\textbf{Nomad v1.10.2}, \textbf{Consul v1.21.2}, \textbf{Vault v1.20.2}) and \textbf{Traefik v3} edge ingress, deployed over bare-metal KVM/QEMU Linux virtualization.
 
 \section*{Key Technical Achievements}
 \begin{itemize}
@@ -2471,8 +2486,8 @@ DevSecOps Pipeline Duration & $\sim$7m 45s & Measured total run across all 8 CI/
 
 \begin{center}
     \rule{\textwidth}{1.5pt} \\[0.4cm]
-    {\huge \textbf{Engineering Thesis Sign-Off \& Approval Page}} \\[0.2cm]
-    {\large \textbf{ESPRIT --- Department of Computer Engineering (2026--2027)}} \\[0.3cm]
+    {\huge \textbf{Engineering Internship Report Sign-Off \& Approval Page}} \\[0.2cm]
+    {\large \textbf{ESPRIT --- Department of Computer Engineering (Option ARCTIC: 2026--2027)}} \\[0.3cm]
     \rule{\textwidth}{0.5pt}
 \end{center}
 \vspace{0.4cm}
@@ -2486,15 +2501,17 @@ DevSecOps Pipeline Duration & $\sim$7m 45s & Measured total run across all 8 CI/
 \toprule
 \textbf{Document Title} & Cloud Platform Nomad Lab Technical Report \\
 \midrule
-\textbf{Document Type} & Engineering Graduation Internship Report (PFE) \\
+\textbf{Document Type} & Engineering Internship Report (4\textsuperscript{ème} Année --- Option ARCTIC) \\
 \rowcolor{tablerowcolor}
-\textbf{Student Author} & \textbf{Nacef Moula} \\
+\textbf{Student Author} & \textbf{Nacef Moula} (\textit{4\textsuperscript{th} Year ARCTIC Student}) \\
 \textbf{Academic Supervisor} & \textbf{Mr. Omar Fitouri} \\
 \rowcolor{tablerowcolor}
 \textbf{Institution} & ESPRIT (École Supérieure Privée d'Ingénierie et de Technologies) \\
-\textbf{Academic Year} & 2026 -- 2027 \\
+\textbf{Specialization / Option} & \textbf{ARCTIC} (\textit{Cloud \& DevOps Engineering}) \\
 \rowcolor{tablerowcolor}
+\textbf{Academic Year} & 2026 -- 2027 \\
 \textbf{Document Version} & Version 1.0 Final (Single Source of Truth) \\
+\rowcolor{tablerowcolor}
 \textbf{Source Repository} & \texttt{nacefmoula/cloud-platform-nomad-lab} \\
 \bottomrule
 \end{tabularx}
@@ -2529,7 +2546,7 @@ Pipeline Security Gates & SLSA Level 3 Practices & 8-Phase Hybrid + Cosign Sign 
 \begin{minipage}{0.48\textwidth}
 \begin{center}
     \textbf{Student Author} \\[0.2cm]
-    \textit{Nacef Moula} \\[1.5cm]
+    \textit{Nacef Moula} (ARCTIC) \\[1.5cm]
     \rule{5.5cm}{0.4pt} \\
     Signature \& Date
 \end{center}
@@ -2546,14 +2563,14 @@ Pipeline Security Gates & SLSA Level 3 Practices & 8-Phase Hybrid + Cosign Sign 
 
 \vspace{1.2cm}
 \begin{center}
-    \textbf{ESPRIT Examination Board / Jury Approval} \\[1.2cm]
+    \textbf{ESPRIT Evaluation Jury / Department Approval} \\[1.2cm]
     \rule{7.5cm}{0.4pt} \\
     Signature \& Official Seal
 \end{center}
 
 \vfill
 \begin{center}
-    \small \textcolor{gray}{Cloud Platform Nomad Lab --- Engineering Internship Graduation Report --- ESPRIT 2026--2027}
+    \small \textcolor{gray}{Cloud Platform Nomad Lab --- 4th Year Engineering Internship Report (Option ARCTIC) --- ESPRIT 2026--2027}
 \end{center}
 
 \end{document}
