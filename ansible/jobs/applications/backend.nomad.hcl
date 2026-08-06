@@ -64,6 +64,9 @@ POSTGRES_DB="{{ .Data.data.database }}"
 {{ range service "postgres" }}
 POSTGRES_HOST="{{ .Address }}"
 POSTGRES_PORT="{{ .Port }}"
+{{ else }}
+POSTGRES_HOST="postgres.service.consul"
+POSTGRES_PORT="5432"
 {{ end }}
 {{ with secret "secret/data/redis" }}
 REDIS_PASSWORD="{{ .Data.data.password }}"
@@ -71,6 +74,9 @@ REDIS_PASSWORD="{{ .Data.data.password }}"
 {{ range service "redis" }}
 REDIS_HOST="{{ .Address }}"
 REDIS_PORT="{{ .Port }}"
+{{ else }}
+REDIS_HOST="redis.service.consul"
+REDIS_PORT="6379"
 {{ end }}
 PORT="{{ env "NOMAD_PORT_http" }}"
 EOF

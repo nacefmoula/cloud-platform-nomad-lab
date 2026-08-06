@@ -41,6 +41,9 @@ POSTGRES_PASSWORD="{{ .Data.data.password }}"
 {{ range service "postgres" }}
 POSTGRES_HOST="{{ .Address }}"
 POSTGRES_PORT="{{ .Port }}"
+{{ else }}
+POSTGRES_HOST="postgres.service.consul"
+POSTGRES_PORT="5432"
 {{ end }}
 EOF
         destination = "secrets/file.env"
