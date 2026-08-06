@@ -197,10 +197,25 @@ jobs:
         run: |
           echo "Building and pushing OCI image for ${SERVICE}..."
           cd "apps/${SERVICE}"
-          docker build -t "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" -t "192.168.10.21:5000/${SERVICE}:latest" .
+          if ! docker buildx inspect platform-builder >/dev/null 2>&1; then
+            docker buildx create --name platform-builder --use --config /dev/stdin <<'EOF'
+[registry."192.168.10.21:5000"]
+  http = true
+  insecure = true
+EOF
+          else
+            docker buildx use platform-builder
+          fi
           if [ "${TARGET_REF}" = "refs/heads/main" ]; then
-            docker push "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}"
-            docker push "192.168.10.21:5000/${SERVICE}:latest"
+            docker buildx build \
+              -t "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" \
+              -t "192.168.10.21:5000/${SERVICE}:latest" \
+              --push .
+          else
+            docker buildx build \
+              -t "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" \
+              -t "192.168.10.21:5000/${SERVICE}:latest" \
+              .
           fi
 
       - name: Vulnerability Scan (Trivy Image)
