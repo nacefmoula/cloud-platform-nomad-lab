@@ -198,11 +198,7 @@ jobs:
           echo "Building and pushing OCI image for ${SERVICE}..."
           cd "apps/${SERVICE}"
           if ! docker buildx inspect platform-builder >/dev/null 2>&1; then
-            docker buildx create --name platform-builder --use --config /dev/stdin <<'EOF'
-[registry."192.168.10.21:5000"]
-  http = true
-  insecure = true
-EOF
+            printf '[registry."192.168.10.21:5000"]\n  http = true\n  insecure = true\n' | docker buildx create --name platform-builder --use --config -
           else
             docker buildx use platform-builder
           fi
