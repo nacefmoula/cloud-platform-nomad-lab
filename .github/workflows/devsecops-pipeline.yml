@@ -198,11 +198,9 @@ jobs:
           echo "Building and pushing OCI image for ${SERVICE}..."
           cd "apps/${SERVICE}"
           if ! docker buildx inspect platform-builder >/dev/null 2>&1; then
-            cat <<'EOF' > /tmp/buildkitd.toml
-            [registry."192.168.10.21:5000"]
-              http = true
-              insecure = true
-            EOF
+            echo '[registry."192.168.10.21:5000"]' > /tmp/buildkitd.toml
+            echo '  http = true' >> /tmp/buildkitd.toml
+            echo '  insecure = true' >> /tmp/buildkitd.toml
             docker buildx create --name platform-builder --use --config /tmp/buildkitd.toml
           else
             docker buildx use platform-builder
