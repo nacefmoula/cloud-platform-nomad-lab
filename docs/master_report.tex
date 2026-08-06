@@ -13,8 +13,14 @@
 \usepackage{float}
 \usepackage{longtable}
 \usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
 \usepackage{tikz}
 \usetikzlibrary{shapes,arrows,positioning}
+
+\definecolor{tableheadercolor}{rgb}{0.88, 0.92, 0.96}
+\definecolor{tablerowcolor}{rgb}{0.97, 0.98, 0.99}
+\renewcommand{\arraystretch}{1.35}
 
 \hypersetup{
     colorlinks=true,
@@ -154,17 +160,20 @@ We evaluated Kubernetes (\texttt{k8s}/\texttt{k3s}), Docker Swarm, and HashiCorp
 \caption{Nomad vs. Kubernetes Architectural Trade-off Matrix}
 \label{tab:nomad_k8s_comparison}
 \small
-\begin{tabular}{p{3.0cm} p{4.0cm} p{4.0cm} p{3.0cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Dimension} & \textbf{Kubernetes Ecosystem} & \textbf{HashiCorp Ecosystem} & \textbf{Engineering Justification} \\
 \midrule
 \textbf{Control Plane Memory} & 3,500 MB -- 5,000 MB RAM & \textbf{$\sim$450 MB RAM} & \textbf{$\sim$85\% reduction} in control plane RAM observed during lab testing; allocates maximum physical memory to application workloads. \\
+\rowcolor{tablerowcolor}
 \textbf{Binary Architecture} & Dozens of microservices \& CRDs & \textbf{Single static Go binary} per core component & Simplifies OS package management, upgrades, and systemd process supervision. \\
 \textbf{Cluster Bootstrap Time} & 15 -- 30 minutes & \textbf{$<$ 4 minutes} via \texttt{./deploy.sh} & Facilitates rapid deployment and automated disaster recovery bootstrapping under test conditions. \\
+\rowcolor{tablerowcolor}
 \textbf{Workload Flexibility} & Containers only (VMs require KubeVirt) & Containers, raw binaries, Java JARs, QEMU VMs & Native multi-driver execution without third-party abstraction CRDs. \\
 \textbf{Secrets Integration} & Requires External Secrets Operator & \textbf{Native Workload Identity (JWKS)} & Direct cryptographic token exchange between Nomad and Vault intended to avoid static credentials on disk. \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Quantitative Resource Comparison \& Measurement Context}
@@ -253,19 +262,23 @@ The lab infrastructure runs across \textbf{7 QEMU/KVM virtual machines} provisio
 \caption{Virtual Machine Topology Matrix}
 \label{tab:vm_topology}
 \small
-\begin{tabular}{p{2.2cm} p{2.8cm} c c c p{2.4cm} p{2.4cm} p{2.0cm}}
+\begin{tabularx}{\textwidth}{>{\ttfamily}l >{\raggedright\arraybackslash}X c c c l l l}
+\rowcolor{tableheadercolor}
 \toprule
-\textbf{Hostname} & \textbf{Role} & \textbf{vCPU} & \textbf{RAM (MB)} & \textbf{Disk} & \textbf{Primary IP} & \textbf{Secondary IP} & \textbf{Tertiary IP} \\
+\textbf{Hostname} & \textbf{Role} & \textbf{vCPU} & \textbf{RAM} & \textbf{Disk} & \textbf{Primary IP} & \textbf{Secondary IP} & \textbf{Tertiary IP} \\
 \midrule
-\texttt{management} & Bastion / CI Runner & 2 & 2,048 & 30 GB & \texttt{192.168.10.10} & \texttt{192.168.20.10} & N/A \\
-\texttt{node1} & Control Leader & 2 & 2,048 & 25 GB & \texttt{192.168.10.11} & \texttt{192.168.20.11} & N/A \\
-\texttt{node2} & Control Peer 1 & 2 & 2,048 & 25 GB & \texttt{192.168.10.12} & \texttt{192.168.20.12} & N/A \\
-\texttt{node3} & Control Peer 2 & 2 & 2,048 & 25 GB & \texttt{192.168.10.13} & \texttt{192.168.20.13} & N/A \\
-\texttt{client1} & Worker 1 / Build & 2 & 5,120 & 40 GB & \texttt{192.168.10.21} & \texttt{192.168.20.21} & \texttt{192.168.30.21} \\
-\texttt{client2} & Worker 2 & 2 & 5,120 & 40 GB & \texttt{192.168.10.22} & \texttt{192.168.20.22} & \texttt{192.168.30.22} \\
-\texttt{edge} & Ingress Proxy Node & 2 & 2,048 & 30 GB & \texttt{192.168.10.30} & \texttt{192.168.20.30} & \texttt{192.168.30.30} \\
+management & Bastion / CI Runner & 2 & 2,048 MB & 30 GB & \texttt{.10.10} & \texttt{.20.10} & N/A \\
+\rowcolor{tablerowcolor}
+node1 & Control Leader & 2 & 2,048 MB & 25 GB & \texttt{.10.11} & \texttt{.20.11} & N/A \\
+node2 & Control Peer 1 & 2 & 2,048 MB & 25 GB & \texttt{.10.12} & \texttt{.20.12} & N/A \\
+\rowcolor{tablerowcolor}
+node3 & Control Peer 2 & 2 & 2,048 MB & 25 GB & \texttt{.10.13} & \texttt{.20.13} & N/A \\
+client1 & Worker 1 / Build & 2 & 5,120 MB & 40 GB & \texttt{.10.21} & \texttt{.20.21} & \texttt{.30.21} \\
+\rowcolor{tablerowcolor}
+client2 & Worker 2 & 2 & 5,120 MB & 40 GB & \texttt{.10.22} & \texttt{.20.22} & \texttt{.30.22} \\
+edge & Ingress Proxy & 2 & 2,048 MB & 30 GB & \texttt{.10.30} & \texttt{.20.30} & \texttt{.30.30} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Subnet Architecture \& Network Isolation}
@@ -301,39 +314,6 @@ The lab infrastructure runs across \textbf{7 QEMU/KVM virtual machines} provisio
     \draw [->, thick] (s3) -- (s4);
     \draw [->, thick] (s4) -- (s5);
     \draw [->, thick] (s5) -- (s6);
-\end{tikzpicture}
-\caption{Master Infrastructure Lifecycle \& Automation Sequence Flow.}
-\label{fig:master_lifecycle_sequence}
-\end{figure}
-
-\section{\texttt{client1} Worker Memory Capacity Planning Model (Total RAM: 5,120 MB)}
-
-\begin{quote}
-\textbf{Capacity Planning Note}: The figures below represent \textit{estimated capacity planning reservations} intended to prevent host OOM killer invocation rather than static physical allocations.
-\end{quote}
-
-\begin{table}[H]
-\centering
-\caption{\texttt{client1} Worker Memory Capacity Planning Model}
-\label{tab:client1_memory_budget}
-\begin{tabular}{p{5.5cm} c c p{6.5cm}}
-\toprule
-\textbf{Workload / System Process} & \textbf{Reservation} & \textbf{Percentage} & \textbf{Rationale \& Safety Thresholds} \\
-\midrule
-Linux Kernel \& OS Overhead & 1,024 MB & 20.00\% & Systemd, kernel slab allocators, page cache buffers, network buffers. \\
-Nomad \& Consul Client Agents & 384 MB & 7.50\% & Allocation execution state, Serf gossip tracking, telemetry buffers. \\
-PostgreSQL 16 Datastore & 1,024 MB & 20.00\% & Shared buffers (256 MB), work\_mem, connection pool memory. \\
-Prometheus Telemetry Engine & 768 MB & 15.00\% & In-memory time-series database (TSDB) chunk cache. \\
-Redis 7 Cache Engine & 256 MB & 5.00\% & In-memory key-value cache maxmemory limit with LRU eviction. \\
-MinIO S3 \& OCI Registry & 512 MB & 10.00\% & Object stream buffers and Docker image blob caching. \\
-NestJS API \& Next.js UI (Inst 1) & 512 MB & 10.00\% & Node.js V8 heap allocation limits (256 MB per process). \\
-Available Safety Headroom & \textbf{640 MB} & \textbf{12.50\%} & Unreserved buffer intended to absorb transient workload spikes. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Implementation Process}
-\begin{enumerate}
     \item \textbf{Subnet Creation}: Defined Libvirt XML network definitions for \texttt{management}, \texttt{cluster}, and \texttt{application}.
     \item \textbf{IP Allocation Scheme}: Assigned static IPs across subnets to eliminate DHCP lease renewal delays.
     \item \textbf{Netplan Configuration}: Applied multi-interface static netplan templates via Cloud-Init.
@@ -1271,17 +1251,20 @@ Reverts Nomad job specifications to job version $N-1$, pauses 10 seconds for all
 \caption{DevSecOps CI/CD Failure Analysis \& Recovery Matrix}
 \label{tab:devsecops_failure_matrix}
 \small
-\begin{tabular}{p{2.8cm} p{2.8cm} p{2.8cm} p{3.2cm} p{3.2cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Failure Mode} & \textbf{Root Cause} & \textbf{System Impact} & \textbf{Automated Recovery Action} & \textbf{Manual Operator Action} \\
 \midrule
 \texttt{npm ci} Failure & Lockfile out of sync & Phase 2 build terminates & Pipeline halts immediately & Run \texttt{npm install} locally and commit updated \texttt{package-lock.json} \\
+\rowcolor{tablerowcolor}
 Cosign Verification Fail & Signature missing or tampered & Phase 4 container security fails & Pipeline halts; deploy blocked & Inspect registry manifest and verify Cosign signing key \\
 Registry Timeout & Docker registry container down & Phase 4 image push fails & BuildKit retries 3 times before failing & Restart registry container (\texttt{nomad job restart registry}) \\
+\rowcolor{tablerowcolor}
 HTTP 502 Probe Error & Container slow startup / Traefik warm-up & Phase 6 health probes fail & Curl retries 10 times (30s window) & If retries fail, Phase 7 triggers \texttt{nomad job revert} \\
 Self-Hosted Runner Down & Runner service stopped & Phase 4--8 jobs remain queued & None & Restart runner service (\texttt{systemctl restart actions.runner.*}) \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Performance \& Latency Benchmarks for CI/CD}
@@ -1490,23 +1473,29 @@ Containerized microservices (\texttt{backend-api}, \texttt{frontend-ui}, datasto
 \centering
 \caption{Security Threat Model \& Empirical Evidence Verification Matrix}
 \label{tab:threat_verification_matrix}
-\small
-\begin{tabular}{p{2.2cm} p{2.2cm} p{2.6cm} p{1.5cm} p{2.6cm} p{3.2cm}}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Threat Vector} & \textbf{Attack Path} & \textbf{Engineering Control} & \textbf{Risk} & \textbf{Trade-off} & \textbf{Evidence Verification Method} \\
 \midrule
 Credential Leakage & Hardcoded passwords in git & Vault JWT Workload Identity & Low & Active Vault required & \texttt{vault kv get secret/postgres} and \texttt{git grep} \\
+\rowcolor{tablerowcolor}
 Container Escalation & Zero-day app exploit & Non-Root UID and \texttt{no-new-privileges} & Low & No privileged ports ($<1024$) & \texttt{docker inspect ID | jq .[0].Config.User} \\
 Web Shell / Disk Write & Arbitrary file write & Read-only rootfs (\texttt{readonly\_rootfs=true}) & Low & Transient data needs \texttt{tmpfs} & \texttt{nomad job inspect backend-api | grep readonly} \\
+\rowcolor{tablerowcolor}
 Capability Abuse & Raw socket creation & Capability Stripping (\texttt{cap\_drop=["ALL"]}) & Low & Test app cap requirements & \texttt{docker inspect ID | jq .[0].HostConfig.CapDrop} \\
 Serf Sniffing & Cluster network sniffing & Serf 32-byte AES-GCM Encryption & Low & Negligible CPU overhead & \texttt{consul keyring -list} \\
+\rowcolor{tablerowcolor}
 SYN Flood DoS & TCP SYN packet flood & Kernel SYN Cookies (\texttt{tcp\_syncookies=1}) & Low & Negligible CPU overhead & \texttt{sysctl net.ipv4.tcp\_syncookies} \\
 SSH Brute-Force & Password brute-force & Disabled Password Auth (\texttt{PasswordAuthentication no}) & Low & Mandatory SSH key mgmt & \texttt{ssh -o PreferredAuthentications=password ...} \\
+\rowcolor{tablerowcolor}
 Stale Image Vulnerability & Unpatched base image & Trivy Vulnerability Scan and SHA Pinning & Low & Pipeline fails on High CVE & Review Trivy CI step output \\
 Unrestricted API & API request flooding & Traefik Rate-Limiting & Low & Tune limits for surge & \texttt{curl -i http://192.168.10.30/api/health} \\
+\rowcolor{tablerowcolor}
 Unauthorized Log Access & Unencrypted log files & Vector Label Isolation and Loki API & Low & Queries via Grafana API & \texttt{curl -s http://192.168.10.21:3100/ready} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Implementation Process}
@@ -1665,16 +1654,19 @@ Engineering honesty requires documenting known system boundaries, single-point-o
 \caption{Systems Risk Matrix}
 \label{tab:risk_matrix}
 \small
-\begin{tabular}{p{3.0cm} p{4.0cm} c p{4.2cm} c}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X c}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Risk Vector} & \textbf{Potential Impact} & \textbf{Likelihood} & \textbf{Engineering Mitigation} & \textbf{Residual Risk} \\
 \midrule
 Management Node Crash & Loss of CI/CD runner \& Ansible automation & Low & Playbooks persisted in Git; VM recoverable via Terraform & Medium \\
+\rowcolor{tablerowcolor}
 Worker Host Disk Failure & Loss of host-volume database data & Low & Tier 2 DR engine mirrors snapshots to Host PC repository & Low \\
 Vault Node Reboot & Vault transitions to sealed state & Low & Automated unseal playbook storing key shares securely & Medium \\
+\rowcolor{tablerowcolor}
 Edge Proxy Outage & External HTTP routing interrupted & Low & Container can be rescheduled onto worker node & Medium \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Lessons Learned}
@@ -1724,15 +1716,18 @@ Infrastructure efficiency measures the ratio of productive workload execution to
 \centering
 \caption{Resource Sizing \& Virtual Topology Allocation}
 \label{tab:resource_sizing}
-\begin{tabular}{p{3.2cm} c c c c p{3.2cm}}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} c c c c >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Resource} & \textbf{Management} & \textbf{Control (x3)} & \textbf{Workers (x2)} & \textbf{Edge Ingress} & \textbf{Total Footprint} \\
 \midrule
 vCPU Cores & 2 & 6 (2 each) & 4 (2 each) & 2 & \textbf{14 vCPUs} \\
+\rowcolor{tablerowcolor}
 RAM (MB) & 2,048 MB & 6,144 MB & 10,240 MB & 2,048 MB & \textbf{20,480 MB ($\sim$20 GB)} \\
 Disk Storage & 30 GB & 75 GB & 80 GB & 30 GB & \textbf{215 GB Disk} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{AWS Cloud Cost Equivalence Rationale}
@@ -1800,22 +1795,29 @@ Every technical objective specified for this engineering project was fully imple
 \centering
 \caption{Project Objectives vs. Implementation Status Matrix}
 \label{tab:project_objectives_matrix}
-\begin{tabular}{p{5.5cm} c p{7.5cm}}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.8cm} c >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Project Requirement / Objective} & \textbf{Status} & \textbf{Implementation Details \& References} \\
 \midrule
 Private Infrastructure Automation & Validated & Terraform \texttt{v1.7} + Libvirt QEMU/KVM (\texttt{terraform/main.tf}). \\
+\rowcolor{tablerowcolor}
 Lightweight Container Orchestration & Validated & HashiCorp Nomad \texttt{v1.10.2} 3-Node Raft (\texttt{ansible/roles/nomad}). \\
 Dynamic Service Discovery & Validated & HashiCorp Consul \texttt{v1.21.2} with DNS (\texttt{:8600}) and catalog. \\
+\rowcolor{tablerowcolor}
 Centralized Secrets Engine & Validated & HashiCorp Vault \texttt{v1.20.2} unsealed with Shamir shares. \\
 Zero Static Credentials & Validated & Vault OIDC/JWT Workload Identity (\texttt{jwks\_url} token exchange). \\
+\rowcolor{tablerowcolor}
 Dynamic Ingress Gateway & Validated & Traefik v3 proxy with Consul blocking query integration. \\
 Stateful Relational \& Cache Data & Validated & PostgreSQL 16 \& Redis 7 with Cache-Aside sub-2ms reads. \\
+\rowcolor{tablerowcolor}
 Dual-Tier Disaster Recovery & Validated & MinIO S3 bucket + Host PC durable repository snapshot store. \\
 Centralized Telemetry \& Logging & Validated & Prometheus + Vector system daemon + Grafana Loki LogQL. \\
+\rowcolor{tablerowcolor}
 DevSecOps Pipeline Integration & Validated & 8-Phase GitHub Actions workflow with SLSA Level 3 practices. \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{quote}
@@ -1834,19 +1836,24 @@ Engineering verification requires mapping initial architectural design decisions
 \centering
 \caption{Master Architecture Validation Matrix}
 \label{tab:validation_matrix}
-\begin{tabular}{p{3.2cm} p{3.5cm} p{3.8cm} p{3.2cm} p{3.5cm}}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Decision} & \textbf{Technical Rationale} & \textbf{Empirical Evidence} & \textbf{Measured Result} & \textbf{Accepted Trade-off} \\
 \midrule
 Nomad Orchestrator & Low control plane RAM & Server process RSS & \textbf{$\sim$450 MB RAM} RSS & Smaller chart ecosystem. \\
+\rowcolor{tablerowcolor}
 Vault JWT Identity & Zero static credentials & Alloc file inspection & \textbf{RAM disk (\texttt{tmpfs})} & Shamir unseal required. \\
 Consul Service Discovery & Dynamic host discovery & Traefik upstream index & \textbf{$<10\text{s}$ update} & TCP/UDP 8301 Serf gossip. \\
-Traefik Ingress Proxy & Dynamic routing & HTTP latency probes & \textbf{$<1.5\text{ms}$ proxy latency} & Lacks advanced proxy circuit-break. \\
+\rowcolor{tablerowcolor}
+Traefik Ingress Proxy & Dynamic routing & HTTP latency probes & \textbf{$<1.5\text{ms}$ latency} & Lacks advanced proxy circuit-break. \\
 Vector + Loki Logging & Low memory logging & Loki RAM footprint & \textbf{$\sim$180 MB RAM} & Label-indexed vs full-text. \\
+\rowcolor{tablerowcolor}
 Hybrid CI Runner & Zero-trust private deploy & Workflow execution logs & \textbf{7m 45s} total run & Local runner maintenance. \\
-Dual-Tier DR Engine & Survives domain teardown & Restore script execution & \textbf{Table restore validated} & Physical host volume mount. \\
+Dual-Tier DR Engine & Survives domain teardown & Restore script execution & \textbf{Table restore OK} & Physical host volume mount. \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Lessons Learned}
@@ -2013,17 +2020,20 @@ curl -s 'http://192.168.10.21:3100/loki/api/v1/query?query=%7Bnode%3D~%22.%2B%22
 \caption{Emergency Incident Response \& Troubleshooting Matrix}
 \label{tab:emergency_troubleshooting_matrix}
 \small
-\begin{tabular}{p{3.2cm} p{4.5cm} p{6.5cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Incident Symptom} & \textbf{Root Cause Analysis} & \textbf{Corrective Action} \\
 \midrule
 HTTP 503 Service Unavailable on Traefik & Service containers down or Consul health check failing & Check Nomad allocation status (\texttt{nomad status backend-api}). Verify container liveness logs (\texttt{nomad alloc logs <alloc\_id>}). \\
+\rowcolor{tablerowcolor}
 Vault API 503 Sealed Error & Vault service restarted or unseal key loss & Run \texttt{vault operator unseal} using Shamir key shares stored in \texttt{/opt/vault/bootstrap/bootstrap.json}. \\
 Nomad Placement Failure (No Nodes Eligible) & Insufficient RAM/CPU on worker nodes & Check node capacity (\texttt{nomad node status -self}). Scale down unused jobs or add additional worker nodes (\texttt{client3}). \\
+\rowcolor{tablerowcolor}
 Consul DNS Resolution Timeout & \texttt{systemd-resolved} DNS loopback binding failed & Verify systemd-resolved status on client host: \texttt{systemctl status systemd-resolved}. Check DNS query: \texttt{dig @127.0.0.1 -p 8600 postgres.service.consul}. \\
 Vector Allocation Failed (Exit Code 78) & Missing env variables or docker volume mount blocked & Ensure \texttt{volumes \{ enabled = true \}} is enabled in Nomad Docker plugin config (\texttt{nomad.hcl.j2}). Restart Nomad daemon (\texttt{sudo systemctl restart nomad}). \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Security Enforcement \& Audit Compliance Playbook}
@@ -2228,29 +2238,38 @@ Looking forward, the reference architecture can be expanded along several archit
 \caption{Comprehensive Network Port Matrix}
 \label{tab:network_port_matrix}
 \small
-\begin{tabular}{c c p{3.0cm} p{3.0cm} p{4.8cm}}
+\begin{tabularx}{\textwidth}{c c >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Port} & \textbf{Proto} & \textbf{Service Name} & \textbf{Interface Scope} & \textbf{Purpose} \\
 \midrule
 22 & TCP & OpenSSH & Management (\texttt{.10.x}) & Remote SSH Administration \& Ansible Execution \\
+\rowcolor{tablerowcolor}
 80 & TCP & Traefik & Edge Gateway (\texttt{.10.30}) & External HTTP Ingress VIP \\
 3000 & TCP & Grafana & Application (\texttt{.30.x}) & Web Telemetry \& Monitoring Portal \\
+\rowcolor{tablerowcolor}
 3100 & TCP & Loki & Cluster (\texttt{.20.x}) & Centralized Log Ingestion API \\
 4646 & TCP & Nomad HTTP & Cluster (\texttt{.20.x}) & Nomad Orchestration API \& Web UI \\
+\rowcolor{tablerowcolor}
 4647 & TCP & Nomad RPC & Cluster (\texttt{.20.x}) & Nomad Raft Server Communication \\
 5000 & TCP & Private Registry & Application (\texttt{.30.x}) & OCI Docker Image Storage \\
+\rowcolor{tablerowcolor}
 5432 & TCP & PostgreSQL 16 & Application (\texttt{.30.x}) & Relational Database Engine \\
 6379 & TCP & Redis 7 & Application (\texttt{.30.x}) & Cache-Aside In-Memory Engine \\
+\rowcolor{tablerowcolor}
 8200 & TCP & Vault HTTP & Cluster (\texttt{.20.x}) & Secrets Management API \& JWT Auth \\
 8300 & TCP & Consul RPC & Cluster (\texttt{.20.x}) & Consul Raft Catalog Consensus \\
+\rowcolor{tablerowcolor}
 8301 & TCP/UDP & Consul Serf & Cluster (\texttt{.20.x}) & Encrypted Serf LAN Gossip \\
 8500 & TCP & Consul HTTP & Cluster (\texttt{.20.x}) & Service Discovery Catalog API \\
+\rowcolor{tablerowcolor}
 8600 & TCP/UDP & Consul DNS & Cluster (\texttt{.20.x}) & Internal DNS Resolution Engine \\
 9000 & TCP & MinIO S3 & Application (\texttt{.30.x}) & High-Speed Object Storage API \\
+\rowcolor{tablerowcolor}
 9090 & TCP & Prometheus & Cluster (\texttt{.20.x}) & Time-Series Metrics Scraping Engine \\
 9100 & TCP & Node Exporter & Cluster (\texttt{.20.x}) & Host Hardware Telemetry Scrape \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 
@@ -2261,17 +2280,20 @@ Looking forward, the reference architecture can be expanded along several archit
 \caption{Firewall \& Network Isolation Matrix}
 \label{tab:firewall_isolation_matrix}
 \small
-\begin{tabular}{p{3.5cm} p{3.5cm} p{3.2cm} p{4.0cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Source Subnet} & \textbf{Destination Subnet} & \textbf{Allowed Ports} & \textbf{Purpose / Action} \\
 \midrule
 Management (\texttt{.10.0/24}) & Cluster (\texttt{.20.0/24}) & TCP 22, 4646, 8500, 8200 & ALLOW: Admin access \& CI deploy \\
+\rowcolor{tablerowcolor}
 Cluster (\texttt{.20.0/24}) & Cluster (\texttt{.20.0/24}) & TCP/UDP 4647, 8300, 8301 & ALLOW: Raft consensus \& Serf gossip \\
 Application (\texttt{.30.0/24}) & Application (\texttt{.30.0/24}) & TCP 5432, 6379, 9000, 5000 & ALLOW: Microservice data comms \\
+\rowcolor{tablerowcolor}
 External / Internet & Edge Proxy (\texttt{.10.30}) & TCP 80 & ALLOW: Public HTTP Web Traffic \\
 External / Internet & Cluster (\texttt{.20.0/24}) & ALL & DENY: Block external access to Raft/Serf \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 
@@ -2358,20 +2380,25 @@ curl -s http://192.168.10.21:3100/ready
 \caption{Performance Measurement Data Summary}
 \label{tab:performance_data_summary}
 \small
-\begin{tabular}{p{5.0cm} c p{7.0cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.8cm} c >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Metric Description} & \textbf{Value} & \textbf{Measurement Context} \\
 \midrule
 Control Plane Memory & $\sim$450 MB RAM & Observed lab RSS via \texttt{ps aux} \& \texttt{systemd-cgtop}. \\
+\rowcolor{tablerowcolor}
 \texttt{GET /api/health} Throughput & 1,540.56 req/sec & Measured via ApacheBenchmark (\texttt{ab -n 1000 -c 50}). \\
 \texttt{GET /api/health} 95th Latency & 66 ms & Measured 95th percentile under 50 concurrent client load. \\
+\rowcolor{tablerowcolor}
 \texttt{GET /api/tasks} Cache HIT Throughput & 1,385.91 req/sec & Measured via ApacheBenchmark (\texttt{ab -n 1000 -c 50}). \\
 Nomad Placement Scheduling Latency & $\sim$120 ms & Observed during repeated deployments via eval timestamps. \\
+\rowcolor{tablerowcolor}
 Vault Workload Identity Auth Latency & $\sim$35 ms & Observed during token auth log timestamp analysis. \\
 Consul DNS Query Latency & $<$2 ms & Measured via \texttt{dig} against local agent (\texttt{127.0.0.1:8600}). \\
+\rowcolor{tablerowcolor}
 DevSecOps Pipeline Duration & $\sim$7m 45s & Measured total run across all 8 CI/CD phases. \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 
@@ -2406,18 +2433,23 @@ DevSecOps Pipeline Duration & $\sim$7m 45s & Measured total run across all 8 CI/
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{p{4.5cm} p{10.0cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Document Title} & Cloud Platform Nomad Lab Technical Report \\
+\midrule
 \textbf{Document Type} & Engineering Graduation Internship Report (PFE) \\
+\rowcolor{tablerowcolor}
 \textbf{Student Author} & \textbf{Nacef Moula} \\
 \textbf{Academic Supervisor} & \textbf{Mr. Omar Fitouri} \\
+\rowcolor{tablerowcolor}
 \textbf{Institution} & ESPRIT (École Supérieure Privée d'Ingénierie et de Technologies) \\
 \textbf{Academic Year} & 2026 -- 2027 \\
+\rowcolor{tablerowcolor}
 \textbf{Document Version} & Version 1.0 Final (Single Source of Truth) \\
 \textbf{Source Repository} & \texttt{nacefmoula/cloud-platform-nomad-lab} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \vspace{0.4cm}
@@ -2426,17 +2458,19 @@ DevSecOps Pipeline Duration & $\sim$7m 45s & Measured total run across all 8 CI/
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{p{4.2cm} p{3.5cm} p{3.5cm} c}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c}
+\rowcolor{tableheadercolor}
 \toprule
 \textbf{Engineering Goal} & \textbf{Target Threshold} & \textbf{Empirical Lab Result} & \textbf{Status} \\
 \midrule
 Control Plane Memory & $< 1,000\text{ MB RAM}$ & $\sim 450\text{ MB RAM total RSS}$ & Verified \\
-Zero-Trust Authentication & $0\text{ static passwords}$ & Vault JWT Ephemeral \texttt{tmpfs} & Verified \\
+\rowcolor{tablerowcolor}
 HTTP Benchmark Throughput & $> 1,000\text{ req/sec}$ & $1,540.56\text{ req/sec}$ & Verified \\
 Disaster Recovery RTO & $< 15\text{ minutes}$ & $< 5\text{ minutes}$ via \texttt{restore-db.sh} & Verified \\
+\rowcolor{tablerowcolor}
 Pipeline Security Gates & SLSA Level 3 Practices & 8-Phase Hybrid + Cosign Sign & Verified \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \vspace{0.8cm}
