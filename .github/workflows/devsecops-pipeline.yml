@@ -189,6 +189,15 @@ jobs:
       - name: Checkout Code Repository
         uses: actions/checkout@v4.1.7
 
+      - name: Verify Private Registry Reachability
+        run: |
+          echo "Checking connectivity to Private Registry at 192.168.10.21:5000..."
+          curl --retry 5 --retry-delay 2 --retry-all-errors -sSf http://192.168.10.21:5000/v2/ >/dev/null || {
+            echo "::error::Cannot connect to private registry at 192.168.10.21:5000. Ensure client1 VM and registry job are running."
+            exit 1
+          }
+          echo "✅ Private Registry is online and responding."
+
       - name: Build & Push Immutable Container Image to Local Registry
         env:
           SERVICE: ${{ matrix.service }}
@@ -197,21 +206,35 @@ jobs:
         run: |
           echo "Building and pushing OCI image for ${SERVICE}..."
           cd "apps/${SERVICE}"
+
+          mkdir -p /tmp
+          cat << 'EOF' > /tmp/buildkitd.toml
+          [registry."192.168.10.21:5000"]
+            http = true
+            insecure = true
+          EOF
+
           if ! docker buildx inspect platform-builder >/dev/null 2>&1; then
-            echo '[registry."192.168.10.21:5000"]' > /tmp/buildkitd.toml
-            echo '  http = true' >> /tmp/buildkitd.toml
-            echo '  insecure = true' >> /tmp/buildkitd.toml
-            docker buildx create --name platform-builder --use --config /tmp/buildkitd.toml
+            docker buildx create \
+              --name platform-builder \
+              --driver docker-container \
+              --driver-opt network=host \
+              --use \
+              --config /tmp/buildkitd.toml \
+              --bootstrap
           else
             docker buildx use platform-builder
           fi
+
           if [ "${TARGET_REF}" = "refs/heads/main" ]; then
             docker buildx build \
+              --builder platform-builder \
               -t "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" \
               -t "192.168.10.21:5000/${SERVICE}:latest" \
               --push .
           else
             docker buildx build \
+              --builder platform-builder \
               -t "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" \
               -t "192.168.10.21:5000/${SERVICE}:latest" \
               .

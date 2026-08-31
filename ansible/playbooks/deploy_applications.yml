@@ -34,14 +34,14 @@
       ansible.builtin.command:
         cmd: >
           ssh -o StrictHostKeyChecking=no ubuntu@192.168.10.21
-          "cd /home/ubuntu/apps/backend && docker build -t 192.168.10.21:5000/backend-api:v1.0.0 . && docker push 192.168.10.21:5000/backend-api:v1.0.0"
+          "cd /home/ubuntu/apps/backend && docker build --network=host -t 192.168.10.21:5000/backend-api:v1.0.0 . && docker push 192.168.10.21:5000/backend-api:v1.0.0"
       changed_when: true
 
     - name: Build and Push Next.js frontend Docker image
       ansible.builtin.command:
         cmd: >
           ssh -o StrictHostKeyChecking=no ubuntu@192.168.10.21
-          "cd /home/ubuntu/apps/frontend && docker build -t 192.168.10.21:5000/frontend-ui:v1.0.0 . && docker push 192.168.10.21:5000/frontend-ui:v1.0.0"
+          "cd /home/ubuntu/apps/frontend && docker build --network=host -t 192.168.10.21:5000/frontend-ui:v1.0.0 . && docker push 192.168.10.21:5000/frontend-ui:v1.0.0"
       changed_when: true
 
     - name: Validate NestJS Backend Nomad job

@@ -9,9 +9,11 @@ FROM node:22-alpine AS base
 FROM base AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm config set fetch-retry-maxtimeout 60000 && \
-    npm config set fetch-retries 5 && \
-    npm ci --prefer-offline --no-audit
+RUN npm config set fetch-retry-maxtimeout 120000 && \
+    npm config set fetch-timeout 300000 && \
+    npm config set fetch-retries 10 && \
+    (npm ci --prefer-offline --no-audit || (sleep 5 && npm ci --prefer-offline --no-audit))
+
 
 # =============================================================================
 # Stage 2: Builder
