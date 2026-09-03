@@ -30,6 +30,16 @@
         cmd: "rsync -az --delete -e 'ssh -o StrictHostKeyChecking=no' /home/ubuntu/apps/frontend/ ubuntu@192.168.10.21:/home/ubuntu/apps/frontend/"
       changed_when: true
 
+    - name: Wait for Private Docker Registry to be ready
+      ansible.builtin.uri:
+        #checkov:skip=CKV2_ANSIBLE_1: Internal Docker registry health check over cluster network
+        url: "http://192.168.10.21:5000/v2/"
+        status_code: 200
+      register: registry_health
+      until: registry_health.status is defined and registry_health.status == 200
+      retries: 30
+      delay: 3
+
     - name: Build and Push NestJS backend Docker image
       ansible.builtin.command:
         cmd: >

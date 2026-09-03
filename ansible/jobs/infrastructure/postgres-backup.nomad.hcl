@@ -8,8 +8,8 @@ job "postgres-backup" {
   }
 
   constraint {
-    attribute = "${node.class}"
-    value     = "worker"
+    attribute = "${attr.unique.hostname}"
+    value     = "client1"
   }
 
   group "backup" {

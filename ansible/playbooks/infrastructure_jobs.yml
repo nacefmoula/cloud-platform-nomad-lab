@@ -99,6 +99,16 @@
       register: registry_deploy
       changed_when: registry_deploy.rc == 0
 
+    - name: Wait for Private Registry HTTP API to become ready
+      ansible.builtin.uri:
+        #checkov:skip=CKV2_ANSIBLE_1: Internal Docker registry health check over cluster network
+        url: "http://192.168.10.21:5000/v2/"
+        status_code: 200
+      register: registry_api_health
+      until: registry_api_health.status is defined and registry_api_health.status == 200
+      retries: 30
+      delay: 3
+
     - name: Validate Node Exporter Nomad job
       ansible.builtin.command:
         cmd: "nomad job validate /home/ubuntu/ansible/jobs/infrastructure/node-exporter.nomad.hcl"

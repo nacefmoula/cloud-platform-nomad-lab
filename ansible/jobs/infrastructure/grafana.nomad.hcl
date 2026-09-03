@@ -3,8 +3,8 @@ job "grafana" {
   type        = "service"
 
   constraint {
-    attribute = "${node.class}"
-    value     = "worker"
+    attribute = "${attr.unique.hostname}"
+    value     = "client1"
   }
 
   group "monitoring" {
