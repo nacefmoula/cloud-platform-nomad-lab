@@ -9,7 +9,7 @@
 
 ### Slide 1: Title & Introduction
 - **Title**: Lightweight Container Cloud Platform Alternative to Kubernetes
-- **Subtitle**: Production-Grade Orchestration, Service Mesh & Secrets Management with HashiCorp Stack
+- **Subtitle**: Production-Inspired Orchestration, Service Mesh & Secrets Management with HashiCorp Stack
 - **Presenter**: Engineering Intern
 - **Key Message**: Demonstrating how HashiCorp Nomad, Consul, and Vault deliver enterprise-grade cloud orchestration with 85% lower system overhead than Kubernetes.
 
@@ -138,6 +138,6 @@
 ---
 
 ### Slide 15: Conclusion & Q&A
-- **Summary**: Delivered a fully automated, operational, production-grade cloud container platform proving that HashiCorp Nomad is an efficient, robust alternative to Kubernetes.
+- **Summary**: Delivered a fully automated, operational, production-inspired cloud container platform proving that HashiCorp Nomad is an efficient, robust alternative to Kubernetes.
 - **Repository**: `https://github.com/nacefmoula/cloud-platform-nomad-lab`
 - **Questions & Answers**: Thank you for your attention. Open for jury questions!

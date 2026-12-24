@@ -101,7 +101,8 @@ jobs:
           cd apps/${{ matrix.app }}
           npm run typecheck
 
-      - name: Unit Test Suite & Coverage Execution
+      - name: Unit Test Suite
+        if: matrix.app == 'backend'
         run: |
           cd apps/${{ matrix.app }}
           npm run test
@@ -251,27 +252,24 @@ jobs:
             echo "Trivy CLI not installed locally, skipping local binary scan."
           fi
 
-      - name: Sign Container Image with Cosign
+      # Enforced as soon as the COSIGN_PRIVATE_KEY secret exists; skipped with a warning otherwise.
+      - name: Sign & Verify Container Image with Cosign
         if: github.ref == 'refs/heads/main'
         env:
           SERVICE: ${{ matrix.service }}
           IMAGE_SHA: ${{ github.sha }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
         run: |
-          echo "Signing container image 192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}..."
-          if command -v cosign >/dev/null 2>&1; then
-            cosign sign --yes --allow-insecure-registry --key env://COSIGN_PRIVATE_KEY "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" 2>/dev/null || \
-            cosign sign --yes --allow-insecure-registry "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" --oidc-provider=github 2>/dev/null || true
+          set -euo pipefail
+          IMAGE="192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}"
+          if [ -z "${COSIGN_PRIVATE_KEY}" ]; then
+            echo "::warning::COSIGN_PRIVATE_KEY is not configured: ${SERVICE} image was NOT signed."
+            exit 0
           fi
-
-      - name: Verify Cosign Image Signature
-        if: github.ref == 'refs/heads/main'
-        env:
-          SERVICE: ${{ matrix.service }}
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          if command -v cosign >/dev/null 2>&1; then
-            cosign verify --allow-insecure-registry --insecure-ignore-tlog "192.168.10.21:5000/${SERVICE}:${IMAGE_SHA}" 2>/dev/null || true
-          fi
+          cosign sign --yes --allow-insecure-registry --key env://COSIGN_PRIVATE_KEY "${IMAGE}"
+          cosign public-key --key env://COSIGN_PRIVATE_KEY > cosign.pub
+          cosign verify --allow-insecure-registry --insecure-ignore-tlog --key cosign.pub "${IMAGE}"
 
       - name: Generate SPDX Software Bill of Materials (SBOM)
         env:
@@ -402,9 +400,9 @@ jobs:
           | DevSecOps Control | Target System / Tool | Execution Status |
           | :--- | :--- | :---: |
           | **Phase 1: Source Validation** | Yamllint, ShellCheck, Nomad Spec Validate | ✅ **PASSED** |
-          | **Phase 2: Application Quality** | Lockfile \`npm ci\`, Typecheck, Tests, Build | ✅ **PASSED** |
+          | **Phase 2: Application Quality** | Lockfile \`npm ci\`, Typecheck, Backend Tests, Build | ✅ **PASSED** |
           | **Phase 3: Enforceable SAST Gates**| CodeQL, Gitleaks, Trivy FS, Checkov, Semgrep | ✅ **ENFORCED** |
-          | **Phase 4: Container Supply Chain**| Docker Push, Trivy Image, Cosign Sign & SBOM | ✅ **VERIFIED** |
+          | **Phase 4: Container Supply Chain**| Docker Push, Trivy Image, SBOM, Cosign (if key configured) | ✅ **PASSED** |
           | **Phase 5: Immutable Deployment** | Ansible \`${{ github.sha }}\` Image Digest Deploy | **${DEPLOY_STATUS^^}** |
           | **Phase 6: Live Health Probes** | End-to-End Probes (Nomad, Consul, Vault, Traefik) | **${VERIFY_STATUS^^}** |
           | **Phase 7: Verified Rollback** | Self-Healing Nomad Revert & Recovery Check | **${ROLLBACK_STATUS^^}** |

@@ -45,9 +45,6 @@ job "minio" {
 {{ with secret "secret/data/minio" }}
 MINIO_ROOT_USER="{{ .Data.data.username }}"
 MINIO_ROOT_PASSWORD="{{ .Data.data.password }}"
-{{ else }}
-MINIO_ROOT_USER="minioadmin"
-MINIO_ROOT_PASSWORD="MinIOClusterSecure2026!"
 {{ end }}
 EOF
         destination = "secrets/file.env"

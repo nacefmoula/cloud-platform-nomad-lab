@@ -117,7 +117,7 @@ echo
 echo "📊 OBSERVABILITY & MONITORING PORTALS:"
 echo "-----------------------------------------------------------------------"
 echo "  • Grafana Dashboards   : http://192.168.10.30/grafana/"
-echo "                           User: admin | Pass: GrafanaClusterSecure2026!"
+echo "                           User: admin | Pass: in Vault (secret/grafana)"
 echo "  • Prometheus Telemetry : http://192.168.10.30/prometheus"
 echo
 
