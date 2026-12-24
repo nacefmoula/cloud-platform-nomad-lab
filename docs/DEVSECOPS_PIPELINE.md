@@ -4,7 +4,7 @@
 
 ## 1. System Scope & Architecture Overview
 
-This specification documents the continuous integration, continuous delivery, and supply-chain security architecture for the **Cloud Platform Nomad Lab**. The implementation aligns with **Software Supply-Chain Levels for Software Artifacts (SLSA) Level 3** and **NIST SP 800-218 (Secure Software Development Framework - SSDF)** guidelines.
+This specification documents the continuous integration, continuous delivery, and supply-chain security architecture for the **Cloud Platform Nomad Lab**. The implementation takes inspiration from **Software Supply-Chain Levels for Software Artifacts (SLSA)** (no level is formally claimed) and **NIST SP 800-218 (Secure Software Development Framework - SSDF)** guidelines.
 
 The pipeline architecture enforces a hybrid delivery model:
 1. **Public Cloud Validation Phase**: Shift-left linting, static analysis, unit testing, SAST, and IaC scanning execute inside ephemeral GitHub-hosted runners (`ubuntu-latest`).
@@ -25,7 +25,7 @@ flowchart TD
     subgraph Phase2["Phase 2: App Quality & Testing Matrix (Cloud Runner)"]
         D --> E[Lockfile Verification - npm ci]
         E --> F[Static TypeCheck - tsc --noEmit]
-        E --> G[Unit Testing - Jest Test Execution]
+        E --> G[Unit Testing - Backend (node:test)]
         E --> H[SCA Security Audit - npm audit critical]
     end
 
@@ -140,9 +140,10 @@ flowchart TD
   - Images are tagged with `192.168.10.21:5000/${matrix.service}:${github.sha}` and `latest`. Un-namespaced tags (e.g. `backend:sha`) are omitted to prevent Docker Hub scope rejection errors.
   - Cosign uses `--allow-insecure-registry` to sign and verify OCI artifacts stored on HTTP registries:
     ```bash
-    cosign sign --yes --allow-insecure-registry 192.168.10.21:5000/${service}:${github.sha}
-    cosign verify --allow-insecure-registry --insecure-ignore-tlog 192.168.10.21:5000/${service}:${github.sha}
+    cosign sign --yes --allow-insecure-registry --key env://COSIGN_PRIVATE_KEY 192.168.10.21:5000/${service}:${github.sha}
+    cosign verify --allow-insecure-registry --insecure-ignore-tlog --key cosign.pub 192.168.10.21:5000/${service}:${github.sha}
     ```
+  - Signing requires the `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` repository secrets. Without them the step is skipped with a visible warning; with them, a signing or verification failure blocks the deployment.
 
 ---
 
@@ -202,7 +203,7 @@ flowchart TD
 | Failure Mode | Root Cause | System Impact | Automated Recovery Action | Manual Operator Action |
 | :--- | :--- | :--- | :--- | :--- |
 | **npm ci Failure** | Lockfile out of sync | Build job terminates in Phase 2 | Pipeline halts immediately | Run `npm install` locally and commit updated `package-lock.json` |
-| **Cosign Verification Failure** | Image signature missing or tampered | Phase 4 container security job fails | Pipeline halts; deployment blocked | Inspect registry manifest and verify Cosign signing key |
+| **Cosign Verification Failure** | Image signature missing or tampered | Phase 4 container security job fails (only when `COSIGN_PRIVATE_KEY` is configured) | Pipeline halts; deployment blocked | Inspect registry manifest and verify Cosign signing key |
 | **Registry Timeout** | Docker registry container down | Phase 4 image push fails | BuildKit retries 3 times before failing | Restart registry container on `client1` (`nomad job restart registry`) |
 | **HTTP 502 Probe Error** | Container slow startup / Traefik warm-up | Phase 6 health probes fail | Curl retries up to 10 times (30s window) | If retries fail, Phase 7 triggers `nomad job revert` to previous release |
 | **Self-Hosted Runner Down** | Runner daemon service stopped | Phase 4-8 jobs remain queued | None | Restart runner service (`sudo systemctl restart actions.runner.*`) |
@@ -246,5 +247,5 @@ npm cache clean --force
 ### 7.3 Verifying OCI Image Signatures Manually
 ```bash
 # Verify container image signature on local registry
-cosign verify --allow-insecure-registry --insecure-ignore-tlog 192.168.10.21:5000/backend:latest
+cosign verify --allow-insecure-registry --insecure-ignore-tlog --key cosign.pub 192.168.10.21:5000/backend:latest
 ```

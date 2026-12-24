@@ -541,7 +541,7 @@ flowchart TD
 ## 11.2 Evidence & Screenshots
 
 Screenshot 11.1 – GitHub Actions 8-Phase DevSecOps Pipeline Execution
-* **Purpose**: Confirms completion of all 8 phases within the CI/CD pipeline workflow incorporating SLSA Level 3 supply chain practices.
+* **Purpose**: Confirms completion of all 8 phases within the CI/CD pipeline workflow incorporating SLSA-inspired supply chain practices.
 * **Command Executed**: Git push trigger to repository `main` branch.
 * **Expected Result**: All workflow jobs marked green with checkmarks in GitHub UI.
 * **Interpretation**: Validates automated security scanning, container compilation, signing, and deployment.
@@ -855,7 +855,7 @@ flowchart LR
 | **Stateful Relational & Cache Data** | Validated | PostgreSQL 16 & Redis 7 with Cache-Aside sub-2ms reads. |
 | **Dual-Tier Disaster Recovery** | Validated | MinIO S3 bucket + Host PC durable repository snapshot store. |
 | **Centralized Telemetry & Logging** | Validated | Prometheus + Vector system daemon + Grafana Loki LogQL. |
-| **DevSecOps Pipeline Integration** | Validated | 8-Phase GitHub Actions workflow incorporating SLSA Level 3 practices. |
+| **DevSecOps Pipeline Integration** | Validated | 8-Phase GitHub Actions workflow incorporating SLSA-inspired practices. |
 
 > **Summary Statement**: All internship objectives defined for this project were implemented and validated.
 
@@ -1171,7 +1171,7 @@ curl -s 'http://192.168.10.21:3100/loki/api/v1/query?query=%7Bservice%3D~%22back
 - [x] PostgreSQL 16 database and Redis 7 cache running with dynamic secret injection into RAM disk (`tmpfs`).
 - [x] Vector logging daemon streaming container logs to Grafana Loki (`:3100`).
 - [x] Automated 24-hour database backup batch job (`postgres-backup.nomad.hcl`) backing up to MinIO S3 and Host PC storage.
-- [x] 8-Phase DevSecOps pipeline (`devsecops-pipeline.yml`) incorporating SLSA Level 3 supply chain practices.
+- [x] 8-Phase DevSecOps pipeline (`devsecops-pipeline.yml`) incorporating SLSA-inspired supply chain practices.
 - [x] `./scripts/validate-platform.sh` returning zero exit failures across all cluster validation tasks.
 
 ---

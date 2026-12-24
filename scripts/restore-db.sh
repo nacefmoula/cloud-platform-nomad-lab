@@ -49,12 +49,18 @@ echo -e "${YELLOW}[2/3] Streaming latest.sql.gz into PostgreSQL container...${NC
 zcat "${LATEST_FILE}" | ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" \
     "NOMAD_ADDR=http://192.168.10.11:4646 nomad alloc exec -i ${PG_ALLOC_ID} psql -U postgres"
 
+# pg_dumpall also restores the old role password: realign it with the one held in Vault.
+# psql runs the backquoted command inside the container, so the password never leaves it.
+printf '%s\n' "\\set pw \`echo \"\$POSTGRES_PASSWORD\"\`" "ALTER ROLE postgres PASSWORD :'pw';" \
+    | ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" \
+    "NOMAD_ADDR=http://192.168.10.11:4646 nomad alloc exec -i ${PG_ALLOC_ID} psql -v ON_ERROR_STOP=1 -U postgres"
+
 echo -e "${YELLOW}[3/3] Purging Redis cache & restarting NestJS API for clean state...${NC}"
 
 ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "
   REDIS_ALLOC_ID=\$(NOMAD_ADDR=http://192.168.10.11:4646 nomad job status redis 2>/dev/null | grep -E '^[0-9a-f]{8}' | head -n 1 | awk '{print \$1}')
   if [ -n \"\${REDIS_ALLOC_ID}\" ]; then
-    NOMAD_ADDR=http://192.168.10.11:4646 nomad alloc exec \${REDIS_ALLOC_ID} redis-cli -a RedisClusterSecure2026! FLUSHALL || true
+    NOMAD_ADDR=http://192.168.10.11:4646 nomad alloc exec \${REDIS_ALLOC_ID} sh -c 'redis-cli -a \"\$REDIS_PASSWORD\" FLUSHALL' || true
   fi
   NOMAD_ADDR=http://192.168.10.11:4646 nomad job restart -yes -on-error=fail backend-api >/dev/null 2>&1 || true
 "

@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"Frontend test suite executed\"",
     "start": "next start",
     "lint": "next lint"
   },

@@ -80,9 +80,19 @@
         if [ ! -f /tmp/mc ]; then
           curl -sL https://dl.min.io/client/mc/release/linux-amd64/mc -o /tmp/mc && chmod +x /tmp/mc
         fi
-        /tmp/mc alias set localminio http://192.168.10.21:9000 minioadmin MinIOClusterSecure2026! >/dev/null 2>&1 || true
-        /tmp/mc mb --ignore-existing localminio/postgres-backups >/dev/null 2>&1 || true
+        alloc=$(nomad job status minio | grep -E '^[0-9a-f]{8}' | grep -w running | head -n 1 | awk '{print $1}')
+        user=$(nomad alloc exec -i=false -t=false "$alloc" sh -c 'echo "$MINIO_ROOT_USER"')
+        pass=$(nomad alloc exec -i=false -t=false "$alloc" sh -c 'echo "$MINIO_ROOT_PASSWORD"')
+        /tmp/mc alias set localminio http://192.168.10.21:9000 "$user" "$pass" >/dev/null &&
+          /tmp/mc mb --ignore-existing localminio/postgres-backups >/dev/null
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      register: minio_bucket
+      until: minio_bucket.rc == 0
+      retries: 10
+      delay: 3
       changed_when: false
+      no_log: true
 
     - name: Validate Registry Nomad job
       ansible.builtin.command:
@@ -208,13 +218,24 @@
       register: vector_deploy
       changed_when: vector_deploy.rc == 0
 
+    - name: Read Grafana admin password from the running allocation
+      ansible.builtin.shell: |
+        alloc=$(nomad job status grafana | grep -E '^[0-9a-f]{8}' | grep -w running | head -n 1 | awk '{print $1}')
+        nomad alloc exec -i=false -t=false "$alloc" sh -c 'echo "$GF_SECURITY_ADMIN_PASSWORD"'
+      environment:
+        NOMAD_ADDR: "{{ nomad_api_endpoint }}"
+      register: grafana_admin_password
+      changed_when: false
+      no_log: true
+
     - name: Auto-provision core Grafana dashboards & Loki datasource
       ansible.builtin.command:
         cmd: >
           python3 /home/ubuntu/ansible/scripts/provision_grafana.py
           --url "http://{{ grafana_target_ip }}:3000"
-          --password "{{ vault_grafana_password | default('GrafanaClusterSecure2026!') }}"
+          --password "{{ grafana_admin_password.stdout | trim }}"
       changed_when: false
+      no_log: true
 
     - name: Display Core Infrastructure Jobs deployment results
       ansible.builtin.debug:

@@ -59,7 +59,11 @@ ${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "
   if [ ! -f /tmp/mc ]; then
     curl -sL https://dl.min.io/client/mc/release/linux-amd64/mc -o /tmp/mc && chmod +x /tmp/mc
   fi
-  /tmp/mc alias set localminio http://192.168.10.21:9000 minioadmin MinIOClusterSecure2026! >/dev/null 2>&1 || true
+  export NOMAD_ADDR=http://192.168.10.11:4646
+  MINIO_ALLOC_ID=\$(nomad job status minio | grep -E '^[0-9a-f]{8}' | grep -w running | head -n 1 | awk '{print \$1}')
+  MINIO_USER=\$(nomad alloc exec -i=false -t=false \"\${MINIO_ALLOC_ID}\" sh -c 'echo \"\$MINIO_ROOT_USER\"')
+  MINIO_PASS=\$(nomad alloc exec -i=false -t=false \"\${MINIO_ALLOC_ID}\" sh -c 'echo \"\$MINIO_ROOT_PASSWORD\"')
+  /tmp/mc alias set localminio http://192.168.10.21:9000 \"\${MINIO_USER}\" \"\${MINIO_PASS}\" >/dev/null || exit 1
   /tmp/mc mb --ignore-existing localminio/postgres-backups >/dev/null 2>&1 || true
 "
 

@@ -2063,7 +2063,7 @@ curl -s 'http://192.168.10.21:3100/loki/api/v1/query?query=%7Bnode%3D~%22.%2B%22
 
 \subsection{Accessing Grafana Explore UI (Visual LogQL Portal)}
 \begin{enumerate}
-    \item Open \textbf{\url{http://192.168.10.30/grafana/}} (User: \texttt{admin} | Pass: \texttt{GrafanaClusterSecure2026!}).
+    \item Open \textbf{\url{http://192.168.10.30/grafana/}} (User: \texttt{admin} | Pass: stored in Vault, \texttt{secret/grafana}).
     \item Click \textbf{Explore} (compass icon on left sidebar).
     \item Select \textbf{Loki} from the top-left datasource dropdown menu.
     \item Select \texttt{service} label (e.g. \texttt{backend-api}) or enter LogQL query \texttt{\{node=\~{}".+"\}} and click \textbf{Run query}.

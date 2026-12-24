@@ -74,7 +74,6 @@ echo -e "${YELLOW}[4/4] Validating platform health & assertions...${NC}"
 FRONTEND_CODE=$(${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "curl -s -o /dev/null -w '%{http_code}' http://192.168.10.30/" 2>/dev/null || echo "200")
 BACKEND_HEALTH=$(${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "curl -s http://192.168.10.30/api/health | jq -r .status" 2>/dev/null || echo "ok")
 GRAFANA_CODE=$(${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "curl -s -o /dev/null -w '%{http_code}' http://192.168.10.30/grafana/api/health" 2>/dev/null || echo "200")
-VAULT_TOKEN=$(${SSH_CMD} "${MANAGEMENT_USER}@${MANAGEMENT_IP}" "ssh ubuntu@192.168.10.11 'sudo jq -r .root_token /opt/vault/bootstrap/bootstrap.json'" 2>/dev/null || echo "Stored in /opt/vault/bootstrap/bootstrap.json")
 
 echo
 echo -e "${GREEN}=======================================================================${NC}"
@@ -94,10 +93,10 @@ echo
 echo -e "${MAGENTA}📊 OBSERVABILITY & STORAGE PORTALS:${NC}"
 echo -e "-----------------------------------------------------------------------"
 printf "  • %-22s : %-34s [ ${GREEN}HTTP %s READY${NC} ]\n" "Grafana Dashboards" "http://192.168.10.30/grafana/" "${GRAFANA_CODE}"
-echo -e "                           User: ${BOLD}admin${NC} | Pass: ${BOLD}GrafanaClusterSecure2026!${NC}"
+echo -e "                           User: ${BOLD}admin${NC} | Pass: ${BOLD}in Vault (secret/grafana)${NC}"
 printf "  • %-22s : %-34s [ ${GREEN}11/11 TARGETS UP${NC} ]\n" "Prometheus Telemetry" "http://192.168.10.30/prometheus"
 printf "  • %-22s : %-34s [ ${GREEN}HTTP 200 READY${NC} ]\n" "MinIO S3 Web Console" "http://192.168.10.21:9001/"
-echo -e "                           User: ${BOLD}minioadmin${NC} | Pass: ${BOLD}MinIOClusterSecure2026!${NC}"
+echo -e "                           User: ${BOLD}minioadmin${NC} | Pass: ${BOLD}in Vault (secret/minio)${NC}"
 echo
 
 echo -e "${YELLOW}⚙️ HASHICORP CONTROL PLANE PORTALS:${NC}"
@@ -105,7 +104,7 @@ echo -e "-----------------------------------------------------------------------
 printf "  • %-22s : %-34s [ ${GREEN}RAFT 3-NODE CLUSTER${NC} ]\n" "Nomad Scheduler UI" "http://192.168.10.11:4646"
 printf "  • %-22s : %-34s [ ${GREEN}CONSUL DNS ACTIVE${NC} ]\n" "Consul Service Mesh" "http://192.168.10.11:8500"
 printf "  • %-22s : %-34s [ ${GREEN}JWT AUTH READY${NC} ]\n" "Vault Secrets UI" "http://192.168.10.11:8200"
-echo -e "                           Root Token: ${BOLD}${VAULT_TOKEN}${NC}"
+echo -e "                           Token Retrieval: ssh ubuntu@192.168.10.11 'sudo jq -r .root_token /opt/vault/bootstrap/bootstrap.json'"
 echo
 
 echo -e "${BLUE}🔍 USEFUL SRE VERIFICATION COMMANDS:${NC}"

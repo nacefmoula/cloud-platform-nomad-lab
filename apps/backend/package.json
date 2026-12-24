@@ -6,7 +6,7 @@
   "scripts": {
     "build": "nest build",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"Backend test suite executed\"",
+    "test": "tsc --outDir dist-test --declaration false && node --test dist-test/tasks/tasks.service.spec.js dist-test/tasks/create-task.dto.spec.js",
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
